@@ -1,0 +1,362 @@
+\begin{thebibliography}{35}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\DOIprefix}{doi:}
+\providecommand{\ArXivprefix}{arXiv:}
+\providecommand{\URLprefix}{URL: }
+\providecommand{\Pubmedprefix}{pmid:}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}
+\providecommand{\bibinfo}[2]{#2}
+\ifx\xfnm\relax \def\xfnm[#1]{\unskip,\space#1}\fi
+%Type = Article
+\bibitem[{Alc{\'a}ntara-Ayala(2025)}]{alcantara2025landslides}
+\bibinfo{author}{Alc{\'a}ntara-Ayala, I.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Landslides in a changing world}.
+\newblock \bibinfo{journal}{Landslides} \bibinfo{volume}{22},
+  \bibinfo{pages}{2851--2865}.
+%Type = Article
+\bibitem[{Apon et~al.(2024)Apon, Notoka, Chang, Ezung, Thong and
+  Walling}]{apon2024analysis}
+\bibinfo{author}{Apon, M.}, \bibinfo{author}{Notoka, K.},
+  \bibinfo{author}{Chang, C.N.}, \bibinfo{author}{Ezung, M.},
+  \bibinfo{author}{Thong, G.T.}, \bibinfo{author}{Walling, T.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{Analysis of an anthropogenically-induced landslide
+  with emphasis on geological precursors}.
+\newblock \bibinfo{journal}{Results in Earth Sciences} \bibinfo{volume}{2},
+  \bibinfo{pages}{100020}.
+%Type = Article
+\bibitem[{Ayalew and Yamagishi(2005)}]{ayalew2005application}
+\bibinfo{author}{Ayalew, L.}, \bibinfo{author}{Yamagishi, H.},
+  \bibinfo{year}{2005}.
+\newblock \bibinfo{title}{The application of {GIS}-based logistic regression
+  for landslide susceptibility mapping in the {Kakuda-Yahiko} mountains,
+  {Central Japan}}.
+\newblock \bibinfo{journal}{Geomorphology} \bibinfo{volume}{65},
+  \bibinfo{pages}{15--31}.
+%Type = Article
+\bibitem[{Azarafza et~al.(2021)Azarafza, Azarafza, Akg{\"u}n, Atkinson and
+  Derakhshani}]{azarafza2021deep}
+\bibinfo{author}{Azarafza, M.}, \bibinfo{author}{Azarafza, M.},
+  \bibinfo{author}{Akg{\"u}n, H.}, \bibinfo{author}{Atkinson, P.M.},
+  \bibinfo{author}{Derakhshani, R.}, \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{Deep learning-based landslide susceptibility
+  mapping}.
+\newblock \bibinfo{journal}{Scientific Reports} \bibinfo{volume}{11},
+  \bibinfo{pages}{24112}.
+%Type = Article
+\bibitem[{Chen et~al.(2017a)Chen, Papandreou, Schroff and
+  Adam}]{chen2017rethinking}
+\bibinfo{author}{Chen, L.C.}, \bibinfo{author}{Papandreou, G.},
+  \bibinfo{author}{Schroff, F.}, \bibinfo{author}{Adam, H.},
+  \bibinfo{year}{2017}a.
+\newblock \bibinfo{title}{Rethinking atrous convolution for semantic image
+  segmentation}.
+\newblock \bibinfo{journal}{arXiv preprint arXiv:1706.05587} .
+%Type = Article
+\bibitem[{Chen et~al.(2017b)Chen, Xie, Wang, Pradhan, Hong, Bui, Duan and
+  Ma}]{chen2017comparative}
+\bibinfo{author}{Chen, W.}, \bibinfo{author}{Xie, X.}, \bibinfo{author}{Wang,
+  J.}, \bibinfo{author}{Pradhan, B.}, \bibinfo{author}{Hong, H.},
+  \bibinfo{author}{Bui, D.T.}, \bibinfo{author}{Duan, Z.}, \bibinfo{author}{Ma,
+  J.}, \bibinfo{year}{2017}b.
+\newblock \bibinfo{title}{A comparative study of logistic model tree, random
+  forest, and classification and regression tree models for spatial prediction
+  of landslide susceptibility}.
+\newblock \bibinfo{journal}{CATENA} \bibinfo{volume}{151},
+  \bibinfo{pages}{147--160}.
+%Type = Article
+\bibitem[{Demir et~al.(2014)Demir, Aytekin and Akgun}]{demir2014landslide}
+\bibinfo{author}{Demir, G.}, \bibinfo{author}{Aytekin, M.},
+  \bibinfo{author}{Akgun, A.}, \bibinfo{year}{2014}.
+\newblock \bibinfo{title}{Landslide susceptibility mapping by frequency ratio
+  and logistic regression methods: an example from {Niksar-Resadiye (Tokat,
+  Turkey)}}.
+\newblock \bibinfo{journal}{Arabian Journal of Geosciences}
+  \bibinfo{volume}{8}, \bibinfo{pages}{1801--1812}.
+%Type = Article
+\bibitem[{Ding et~al.(2025)Ding, Ma, Guo, Chen, Chi, Zhou and
+  Chang}]{ding2025multiscale}
+\bibinfo{author}{Ding, Q.}, \bibinfo{author}{Ma, G.}, \bibinfo{author}{Guo,
+  C.}, \bibinfo{author}{Chen, H.}, \bibinfo{author}{Chi, F.},
+  \bibinfo{author}{Zhou, W.}, \bibinfo{author}{Chang, X.},
+  \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Multiscale integration of spatially dense {InSAR}
+  data and temporally intensive {GNSS} data enhances landslide displacement
+  prediction}.
+\newblock \bibinfo{journal}{IEEE Transactions on Geoscience and Remote Sensing}
+  \bibinfo{volume}{63}, \bibinfo{pages}{1--19}.
+%Type = Article
+\bibitem[{Gariano and Guzzetti(2016)}]{gariano2016landslides}
+\bibinfo{author}{Gariano, S.L.}, \bibinfo{author}{Guzzetti, F.},
+  \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Landslides in a changing climate}.
+\newblock \bibinfo{journal}{Earth-Science Reviews} \bibinfo{volume}{162},
+  \bibinfo{pages}{227--252}.
+%Type = Article
+\bibitem[{Ghorbanzadeh et~al.(2022)Ghorbanzadeh, Xu, Ghamisi, Kopp and
+  Kreil}]{ghorbanzadeh2022landslide4sense}
+\bibinfo{author}{Ghorbanzadeh, O.}, \bibinfo{author}{Xu, Y.},
+  \bibinfo{author}{Ghamisi, P.}, \bibinfo{author}{Kopp, M.},
+  \bibinfo{author}{Kreil, D.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{{Landslide4Sense}: Reference benchmark data and deep
+  learning models for landslide detection}.
+\newblock \bibinfo{journal}{IEEE Transactions on Geoscience and Remote Sensing}
+  \bibinfo{volume}{60}, \bibinfo{pages}{1--17}.
+%Type = Article
+\bibitem[{Hou et~al.(2025)Hou, Yu, Ge, Yang, Xi, Pang and
+  Wen}]{hou2025transfer}
+\bibinfo{author}{Hou, C.}, \bibinfo{author}{Yu, J.}, \bibinfo{author}{Ge, D.},
+  \bibinfo{author}{Yang, L.}, \bibinfo{author}{Xi, L.}, \bibinfo{author}{Pang,
+  Y.}, \bibinfo{author}{Wen, Y.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{A transfer learning approach for landslide semantic
+  segmentation based on visual foundation model}.
+\newblock \bibinfo{journal}{IEEE Journal of Selected Topics in Applied Earth
+  Observations and Remote Sensing} \bibinfo{volume}{18},
+  \bibinfo{pages}{11561--11572}.
+%Type = Article
+\bibitem[{Hussain et~al.(2023)Hussain, Chen, Zheng, Zhou and
+  Daud}]{hussain2023deep}
+\bibinfo{author}{Hussain, M.A.}, \bibinfo{author}{Chen, Z.},
+  \bibinfo{author}{Zheng, Y.}, \bibinfo{author}{Zhou, Y.},
+  \bibinfo{author}{Daud, H.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Deep learning and machine learning models for
+  landslide susceptibility mapping with remote sensing data}.
+\newblock \bibinfo{journal}{Remote Sensing} \bibinfo{volume}{15},
+  \bibinfo{pages}{4703}.
+%Type = Article
+\bibitem[{Islam et~al.(2026)Islam, Yin, Islam, Yuan and Dey}]{islam2026dual}
+\bibinfo{author}{Islam, M.M.}, \bibinfo{author}{Yin, Y.},
+  \bibinfo{author}{Islam, M.T.}, \bibinfo{author}{Yuan, Z.},
+  \bibinfo{author}{Dey, A.}, \bibinfo{year}{2026}.
+\newblock \bibinfo{title}{A dual-stream framework for landslide segmentation
+  with cross-attention enhancement and gated multimodal fusion}.
+\newblock \bibinfo{journal}{Computers, Materials \& Continua}
+  \bibinfo{volume}{86}, \bibinfo{pages}{8}.
+\newblock \DOIprefix\doi{10.32604/cmc.2025.072550}.
+%Type = Article
+\bibitem[{Ji et~al.(2020)Ji, Yu, Shen, Li and Xu}]{ji2020landslide}
+\bibinfo{author}{Ji, S.}, \bibinfo{author}{Yu, D.}, \bibinfo{author}{Shen, C.},
+  \bibinfo{author}{Li, W.}, \bibinfo{author}{Xu, Q.}, \bibinfo{year}{2020}.
+\newblock \bibinfo{title}{Landslide detection from an open satellite imagery
+  and digital elevation model dataset using attention boosted convolutional
+  neural networks}.
+\newblock \bibinfo{journal}{Landslides} \bibinfo{volume}{17},
+  \bibinfo{pages}{1337--1352}.
+%Type = Article
+\bibitem[{Kaushal et~al.(2025)Kaushal, Thanveer, Islam, Negi, Dhanshyan,
+  Beetan, Subramanian, Sajinkumar and Yunus}]{kaushal2025unveiling}
+\bibinfo{author}{Kaushal, S.}, \bibinfo{author}{Thanveer, J.},
+  \bibinfo{author}{Islam, S.M.u.}, \bibinfo{author}{Negi, A.},
+  \bibinfo{author}{Dhanshyan, A.}, \bibinfo{author}{Beetan, Y.},
+  \bibinfo{author}{Subramanian, S.S.}, \bibinfo{author}{Sajinkumar, K.S.},
+  \bibinfo{author}{Yunus, A.P.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Unveiling the amplifying impact: Anthropogenic
+  activities and the two-fold surge in landslides in the {Lesser Himalayas}}.
+\newblock \bibinfo{journal}{CATENA} \bibinfo{volume}{250},
+  \bibinfo{pages}{108771}.
+%Type = Inproceedings
+\bibitem[{Kirillov et~al.(2023)Kirillov, Mintun, Ravi, Mao, Rolland, Gustafson,
+  Xiao, Whitehead, Berg, Lo, Doll{\'a}r and Girshick}]{kirillov2023segment}
+\bibinfo{author}{Kirillov, A.}, \bibinfo{author}{Mintun, E.},
+  \bibinfo{author}{Ravi, N.}, \bibinfo{author}{Mao, H.},
+  \bibinfo{author}{Rolland, C.}, \bibinfo{author}{Gustafson, L.},
+  \bibinfo{author}{Xiao, T.}, \bibinfo{author}{Whitehead, S.},
+  \bibinfo{author}{Berg, A.C.}, \bibinfo{author}{Lo, W.Y.},
+  \bibinfo{author}{Doll{\'a}r, P.}, \bibinfo{author}{Girshick, R.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Segment anything}, in:
+  \bibinfo{booktitle}{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, pp. \bibinfo{pages}{3992--4003}.
+%Type = Article
+\bibitem[{Li et~al.(2025a)Li, Li, Zhang, Pan, Ding, Wang, Fu and
+  Zhu}]{li2025improvedunet}
+\bibinfo{author}{Li, G.}, \bibinfo{author}{Li, K.}, \bibinfo{author}{Zhang,
+  G.}, \bibinfo{author}{Pan, K.}, \bibinfo{author}{Ding, Y.},
+  \bibinfo{author}{Wang, Z.}, \bibinfo{author}{Fu, C.}, \bibinfo{author}{Zhu,
+  Z.}, \bibinfo{year}{2025}a.
+\newblock \bibinfo{title}{A landslide area segmentation method based on an
+  improved {UNet}}.
+\newblock \bibinfo{journal}{Scientific Reports} \bibinfo{volume}{15},
+  \bibinfo{pages}{11852}.
+%Type = Article
+\bibitem[{Li et~al.(2025b)Li, Zhang, Zhang, Zhu, Yang, Huang, Hu, Hou, Wang and
+  Zhao}]{li2025meddeeplab}
+\bibinfo{author}{Li, X.}, \bibinfo{author}{Zhang, Z.}, \bibinfo{author}{Zhang,
+  X.}, \bibinfo{author}{Zhu, X.}, \bibinfo{author}{Yang, S.},
+  \bibinfo{author}{Huang, C.}, \bibinfo{author}{Hu, J.}, \bibinfo{author}{Hou,
+  L.}, \bibinfo{author}{Wang, W.}, \bibinfo{author}{Zhao, L.},
+  \bibinfo{year}{2025}b.
+\newblock \bibinfo{title}{{MED-DeepLabv3+}: a lightweight landslide recognition
+  algorithm on multi-scale remote sensing images}.
+\newblock \bibinfo{journal}{Journal of Computational Design and Engineering}
+  \bibinfo{volume}{12}, \bibinfo{pages}{1--23}.
+%Type = Article
+\bibitem[{Lian et~al.(2016)Lian, Zeng, Yao, Tang and Chen}]{lian2016landslide}
+\bibinfo{author}{Lian, C.}, \bibinfo{author}{Zeng, Z.}, \bibinfo{author}{Yao,
+  W.}, \bibinfo{author}{Tang, H.}, \bibinfo{author}{Chen, C.L.P.},
+  \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Landslide displacement prediction with uncertainty
+  based on neural networks with random hidden weights}.
+\newblock \bibinfo{journal}{IEEE Transactions on Neural Networks and Learning
+  Systems} \bibinfo{volume}{27}, \bibinfo{pages}{2683--2695}.
+%Type = Inproceedings
+\bibitem[{Long et~al.(2015)Long, Shelhamer and Darrell}]{long2015fully}
+\bibinfo{author}{Long, J.}, \bibinfo{author}{Shelhamer, E.},
+  \bibinfo{author}{Darrell, T.}, \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{Fully convolutional networks for semantic
+  segmentation}, in: \bibinfo{booktitle}{Proceedings of the IEEE Conference on
+  Computer Vision and Pattern Recognition (CVPR)}, pp.
+  \bibinfo{pages}{3431--3440}.
+%Type = Article
+\bibitem[{Parikh et~al.(2026)Parikh, Fan and Wang}]{parikh2026conditional}
+\bibinfo{author}{Parikh, M.H.}, \bibinfo{author}{Fan, X.},
+  \bibinfo{author}{Wang, J.X.}, \bibinfo{year}{2026}.
+\newblock \bibinfo{title}{Conditional flow matching for generative modelling of
+  near-wall turbulence with quantified uncertainty}.
+\newblock \bibinfo{journal}{Journal of Fluid Mechanics} \bibinfo{volume}{1029},
+  \bibinfo{pages}{A32}.
+%Type = Article
+\bibitem[{Phakdimek et~al.(2023)Phakdimek, Komori and
+  Chaithong}]{phakdimek2023combination}
+\bibinfo{author}{Phakdimek, S.}, \bibinfo{author}{Komori, D.},
+  \bibinfo{author}{Chaithong, T.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Combination of optical images and {SAR} images for
+  detecting landslide scars, using a classification and regression tree}.
+\newblock \bibinfo{journal}{International Journal of Remote Sensing}
+  \bibinfo{volume}{44}, \bibinfo{pages}{3572--3606}.
+%Type = Article
+\bibitem[{Pourghasemi et~al.(2013)Pourghasemi, Jirandeh, Pradhan, Xu and
+  Gokceoglu}]{pourghasemi2013landslide}
+\bibinfo{author}{Pourghasemi, H.R.}, \bibinfo{author}{Jirandeh, A.G.},
+  \bibinfo{author}{Pradhan, B.}, \bibinfo{author}{Xu, C.},
+  \bibinfo{author}{Gokceoglu, C.}, \bibinfo{year}{2013}.
+\newblock \bibinfo{title}{Landslide susceptibility mapping using support vector
+  machine and {GIS} at the {Golestan Province, Iran}}.
+\newblock \bibinfo{journal}{Journal of Earth System Science}
+  \bibinfo{volume}{122}, \bibinfo{pages}{349--369}.
+%Type = Article
+\bibitem[{Reichenbach et~al.(2018)Reichenbach, Rossi, Malamud, Mihir and
+  Guzzetti}]{reichenbach2018review}
+\bibinfo{author}{Reichenbach, P.}, \bibinfo{author}{Rossi, M.},
+  \bibinfo{author}{Malamud, B.D.}, \bibinfo{author}{Mihir, M.},
+  \bibinfo{author}{Guzzetti, F.}, \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{A review of statistically-based landslide
+  susceptibility models}.
+\newblock \bibinfo{journal}{Earth-Science Reviews} \bibinfo{volume}{180},
+  \bibinfo{pages}{60--91}.
+%Type = Inproceedings
+\bibitem[{Ronneberger et~al.(2015)Ronneberger, Fischer and
+  Brox}]{ronneberger2015unet}
+\bibinfo{author}{Ronneberger, O.}, \bibinfo{author}{Fischer, P.},
+  \bibinfo{author}{Brox, T.}, \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{{U-Net}: Convolutional networks for biomedical image
+  segmentation}, in: \bibinfo{booktitle}{Medical Image Computing and
+  Computer-Assisted Intervention (MICCAI)}, \bibinfo{publisher}{Springer}. pp.
+  \bibinfo{pages}{234--241}.
+%Type = Article
+\bibitem[{Saha et~al.(2005)Saha, Pal and Behura}]{saha2005landslide}
+\bibinfo{author}{Saha, S.}, \bibinfo{author}{Pal, S.}, \bibinfo{author}{Behura,
+  S.}, \bibinfo{year}{2005}.
+\newblock \bibinfo{title}{Landslide susceptibility prediction using decision
+  tree and {GIS}: a case study in {Darjeeling Himalayas}}.
+\newblock \bibinfo{journal}{Journal of the Indian Society of Remote Sensing}
+  \bibinfo{volume}{33}, \bibinfo{pages}{531--542}.
+%Type = Article
+\bibitem[{Sharma et~al.(2024)Sharma, Raj~Chopra, Gajanan~Sapate, Arora, Khalid
+  Imam~Rahmani, Jha, Ahmad, Ezaz~Ahmed, Abdeljaber and
+  Nazeer}]{sharma2024artificial}
+\bibinfo{author}{Sharma, A.}, \bibinfo{author}{Raj~Chopra, S.},
+  \bibinfo{author}{Gajanan~Sapate, S.}, \bibinfo{author}{Arora, K.},
+  \bibinfo{author}{Khalid Imam~Rahmani, M.}, \bibinfo{author}{Jha, S.},
+  \bibinfo{author}{Ahmad, S.}, \bibinfo{author}{Ezaz~Ahmed, M.},
+  \bibinfo{author}{Abdeljaber, H.A.M.}, \bibinfo{author}{Nazeer, J.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{Artificial intelligence techniques for landslides
+  prediction using satellite imagery}.
+\newblock \bibinfo{journal}{IEEE Access} \bibinfo{volume}{12},
+  \bibinfo{pages}{117318--117334}.
+%Type = Article
+\bibitem[{Sreelakshmi and Chandra(2026)}]{sreelakshmi2026deep}
+\bibinfo{author}{Sreelakshmi, S.}, \bibinfo{author}{Chandra, S.V.},
+  \bibinfo{year}{2026}.
+\newblock \bibinfo{title}{Deep hybrid vision transformers for improved
+  landslide mapping in geospatial remote sensing}.
+\newblock \bibinfo{journal}{Artificial Intelligence in Geosciences} ,
+  \bibinfo{pages}{100252}.
+%Type = Article
+\bibitem[{Tuo et~al.(2025)Tuo, Zeng, Wu, Wu, Wang and Zhao}]{tuo2025landslide}
+\bibinfo{author}{Tuo, W.}, \bibinfo{author}{Zeng, J.}, \bibinfo{author}{Wu,
+  F.}, \bibinfo{author}{Wu, W.}, \bibinfo{author}{Wang, X.},
+  \bibinfo{author}{Zhao, X.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Landslide detection using multimodal data fusion and
+  an improved {Deeplabv3+} model}.
+\newblock \bibinfo{journal}{Scientific Reports} \bibinfo{volume}{16},
+  \bibinfo{pages}{1383}.
+%Type = Article
+\bibitem[{Wang et~al.(2021)Wang, Zhuang, Zheng, Fan, Kong and
+  Zhan}]{wang2021application}
+\bibinfo{author}{Wang, S.}, \bibinfo{author}{Zhuang, J.},
+  \bibinfo{author}{Zheng, J.}, \bibinfo{author}{Fan, H.},
+  \bibinfo{author}{Kong, J.}, \bibinfo{author}{Zhan, J.}, \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{Application of bayesian hyperparameter optimized
+  random forest and {XGBoost} model for landslide susceptibility mapping}.
+\newblock \bibinfo{journal}{Frontiers in Earth Science} \bibinfo{volume}{9},
+  \bibinfo{pages}{712240}.
+%Type = Article
+\bibitem[{Wang et~al.(2024)Wang, Wang, Zheng, Liu, Xia, Guo and
+  Li}]{wang2024gdsnet}
+\bibinfo{author}{Wang, X.}, \bibinfo{author}{Wang, X.}, \bibinfo{author}{Zheng,
+  Y.}, \bibinfo{author}{Liu, Z.}, \bibinfo{author}{Xia, W.},
+  \bibinfo{author}{Guo, H.}, \bibinfo{author}{Li, D.}, \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{{GDSNet}: A gated dual-stream convolutional neural
+  network for automatic recognition of coseismic landslides}.
+\newblock \bibinfo{journal}{International Journal of Applied Earth Observation
+  and Geoinformation} \bibinfo{volume}{127}, \bibinfo{pages}{103677}.
+%Type = Article
+\bibitem[{Xi et~al.(2024)Xi, Yu, Ge, Pang, Zhou, Hou, Li, Chen and
+  Dong}]{xi2024samcffnet}
+\bibinfo{author}{Xi, L.}, \bibinfo{author}{Yu, J.}, \bibinfo{author}{Ge, D.},
+  \bibinfo{author}{Pang, Y.}, \bibinfo{author}{Zhou, P.}, \bibinfo{author}{Hou,
+  C.}, \bibinfo{author}{Li, Y.}, \bibinfo{author}{Chen, Y.},
+  \bibinfo{author}{Dong, Y.}, \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{{SAM-CFFNet}: {SAM}-based cross-feature fusion
+  network for intelligent identification of landslides}.
+\newblock \bibinfo{journal}{Remote Sensing} \bibinfo{volume}{16},
+  \bibinfo{pages}{2334}.
+%Type = Article
+\bibitem[{Xie et~al.(2021)Xie, Wang, Yu, Anandkumar, Alvarez and
+  Luo}]{xie2021segformer}
+\bibinfo{author}{Xie, E.}, \bibinfo{author}{Wang, W.}, \bibinfo{author}{Yu,
+  Z.}, \bibinfo{author}{Anandkumar, A.}, \bibinfo{author}{Alvarez, J.M.},
+  \bibinfo{author}{Luo, P.}, \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{{SegFormer}: Simple and efficient design for semantic
+  segmentation with transformers}.
+\newblock \bibinfo{journal}{Advances in Neural Information Processing Systems}
+  \bibinfo{volume}{34}, \bibinfo{pages}{12077--12090}.
+%Type = Article
+\bibitem[{Zhao et~al.(2024)Zhao, Chen, Dou, Liu and Plaza}]{zhao2024landslide}
+\bibinfo{author}{Zhao, Z.}, \bibinfo{author}{Chen, T.}, \bibinfo{author}{Dou,
+  J.}, \bibinfo{author}{Liu, G.}, \bibinfo{author}{Plaza, A.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{Landslide susceptibility mapping considering
+  landslide local-global features based on {CNN} and transformer}.
+\newblock \bibinfo{journal}{IEEE Journal of Selected Topics in Applied Earth
+  Observations and Remote Sensing} \bibinfo{volume}{17},
+  \bibinfo{pages}{7475--7489}.
+%Type = Article
+\bibitem[{Zhu et~al.(2021)Zhu, Wang, Huang, Li, Chen and
+  Hong}]{zhu2021landslide}
+\bibinfo{author}{Zhu, L.}, \bibinfo{author}{Wang, G.}, \bibinfo{author}{Huang,
+  F.}, \bibinfo{author}{Li, Y.}, \bibinfo{author}{Chen, W.},
+  \bibinfo{author}{Hong, H.}, \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{Landslide susceptibility prediction using sparse
+  feature extraction and machine learning models based on {GIS} and remote
+  sensing}.
+\newblock \bibinfo{journal}{IEEE Geoscience and Remote Sensing Letters}
+  \bibinfo{volume}{19}, \bibinfo{pages}{1--5}.
+
+\end{thebibliography}

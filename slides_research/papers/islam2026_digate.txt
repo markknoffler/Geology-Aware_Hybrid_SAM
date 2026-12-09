@@ -1,0 +1,729 @@
+--- PAGE 1 ---
+echT PressScience
+Doi:10.32604/cmc.2025.072550
+ARTICLE
+ADual-StreamFrameworkforLandslideSegmentationwithCross-Attention
+EnhancementandGatedMultimodalFusion
+Md Minhazul Islam1,2,Y u n f e iY i n1,2,*, MdTanvirIslam1,2,Z h e n gY u a n1,2 andArghoDey 1,2
+1CollegeofComputerScience,ChongqingUniversity,Chongqing,400044,China
+2SUGONIndustrialControlandSecurityCenter,Chengdu,610225,China
+*CorrespondingAuthor:YunfeiYin.Email:yinyunfei@cqu.edu.cn
+Received:29August2025;Accepted:04November2025;Published:12January2026
+ABSTRACT: Automatic segmentation of landslides from remote sensing imagery is challenging because traditional
+machine learning and early CNN-based models often fail to generalize across heterogeneous landscapes, where
+segmentationmapscontainsparseandfragmentedlandslideregionsunderdiversegeographicalconditions.Toaddress
+these issues, we propose a lightweight dual-stream siamese deep learning framework that integrates optical and
+topographicaldatafusionwithanadaptivedecoder,guidedmultimodalfusion,anddeepsupervision.Theframework
+is built upon the synergistic combination of cross-attention, gated fusion, and sub-pixel upsampling within a unified
+dual-stream architecture specifically optimized for landslide segmentation, enabling efficient context modeling and
+robustfeatureexchangebetweenmodalities.Thedecodercaptureslong-rangecontextatdeeperlevelsusinglightweight
+cross-attention and refines spatial details at shallower levels through attention-gated skip fusion, enabling precise
+boundary delineation and fewer false positives. The gated fusion further enhances multimodal integration of optical
+andtopographicalcues,andthedeepsupervisionstabilizestrainingandimprovesgeneralization.Moreover,tomitigate
+checkerboard artifacts, a learnable sub-pixel upsampling is devised to replace the traditional transposed convolution.
+Despite its compact design with fewer parameters, the model consistently outperforms state-of-the-art baselines.
+Experimentsontwobenchmarkdatasets,Landslide4SenseandBijie,confirmtheeffectivenessoftheframework.Onthe
+Bijiedataset,itachievesanF1-scoreof0.9110andanintersectionoverunion(IoU)of0.8839.Theseresultshighlightits
+potential for accurate large-scale landslide inventory mapping and real-time disaster response. The implementation is
+publicly available athttps://github.com/mishaown/DiGATe-UNet-LandSlide-Segmentation(accessed on 3 November
+2025).
+KEYWORDS: Landslide segmentation; remote sensing; dual-stream lightweight networks; digital elevation model
+(DEM);gatedfusion
+1I n t r o d u c t i o n
+Landslides are among the most destructive geological hazards worldwide, posing a significant threat
+to human lives, infrastructure, and economic stability. According to the United Nations International
+StrategyforDisasterReduction(UNISDR),morethan1000landslide-relateddisastereventsoccurannually,
+causing thousands of fatalities and severe economic losses [1]. Beyond immediate destruction, landslides
+disrupt transportation networks, damage infrastructure, and contaminate water sources, generating long-
+term environmental and socio-economic impacts [2]. Historical events such as the 2014 Oso landslide in
+Washington,whichclaimed43lives,andthe2017BijieCo untylandslideinChina,whichcaused27fatalities,
+highlighttheurgentneedforreliablelandslidemonitoringandriskassessmentsystems[ 3].
+Copyright©2025TheAuthors. PublishedbyTechSciencePress.
+This work is licensed under a Creative Commons Attribution 4.0 International License, which permits
+unrestricteduse,distribution,andreproductioninan ymedium,providedtheoriginalworkisproperlycited.
+
+--- PAGE 2 ---
+2 ComputMaterContin. 2026;86(3):8
+Traditionalfieldsurveysandmanualinterpretationmethods,thoughaccurate,aretime-consumingand
+labor-intensive,makingthemunsuitableforlarge-scaleorrapidresponseapplications[ 1,4].Theemergence
+of high-resolution remote sensing and increased computing power has enabled more scalable solutions.
+Machinelearning(ML)methods,includingRandomForests,SupportVectorMachines,andLogisticRegres-
+sion, have been applied to automate landslide classification, but they often struggle with feature selection,
+generalization,andscalability[ 5,6].Deeplearning(DL),particularlyconvolutionalneuralnetworks(CNNs),
+has advanced the field by learning rich hierarchical representations from complex imagery [2,7]. Multi-
+sourceremotesensingdata,combiningoptical,syntheticapertureradar(SAR),andDEM,furthersupports
+comprehensiveanalysis[ 3,8,9].
+Despite these advances, challenges remain, as illustrated inFig.1, since many deep learning studies
+focus primarily on detection and discrimination between landslide-affected and non-landslide areas, yet
+oftenunderperforminsegmentation,wherepreciseboundarydelineationacrossheterogeneousshapesand
+scalesisrequired.
+Figure1: Key challenges inlandslidesegmentation:large variationin shapeandscale, confusionwith visually similar
+non-landslideregions(e.g.,baresoil,roads,erosion),andthedifficultyofdetectingsmallorfragmentedlandslideareas,
+sourcedfrom Bijie dataset(top)and LandSlide4Sensedataset (bottom)
+Models trained primarily on visually distinct and recent landslides often fail on older, weathered, or
+vegetation-covered cases [3,4]. Architectures such as Faster Region-based Convolutional Neural Networks
+(Faster R-CNN) utilizing convolutional backbones with pretrained weights also encounter optimization
+issuessuchasvanishinggradients,limitingtheirabilitytomodelcomplexpatterns[ 5].Detectionframeworks
+additionallystrugglewithsmall-scaleandfragmentedregions’landslides,wherelimitedpixelrepresentation
+l e a d st om i s s e df e a t u r e s[10,11]. In regions with similar spectral signatures (e.g., bare soil, terraced fields,
+erosion zones), segmentation models frequently produce false positives [12]. Several open-source landslide
+inventories with reliable annotation techniques have been released in recent years (e.g., [13–15]), provid-
+ing broader access to annotated data for research and benchmarking. However, many publicly available
+datasetsremainlimitedintermsofspatialdiversity,sensormodality,andannotationconsistency,makingit
+challengingtotrainmodelsthatgeneralizeacrossheterogeneousgeomorphologicalenvironments.
+Landslides occur in various forms; in this study, we focus mainly on shallow slope failures, including
+rock slides, rock falls, and small debris slides typicalof rainfall-triggered mountainous terrains. We focus
+on advancing landslide segmentation while acknowledging its close relationship with landslide detection.
+The objective of this work is to design a deep learning framework that not only distinguishes landslide-
+affectedareasbutalsoachievespixel-levelsegmentationwithaccurateboundarydelineation,evenforsmall
+andvisuallycomplexregions.Themaincontributionsofthisstudyaresummarizedasfollows:
+• We propose an adaptive dual-decoder architecture that processes modality-specific information in
+parallelstreams.Alightweightcross-attentionmechanismcapturesglobalcontextindeeperlayers,while
+attentiongatesrefinelocalspatialdetailsinshallowerlayers,enablingrobustandcomplementaryfeature
+exchangebetweenmodalities.
+
+--- PAGE 3 ---
+ComputMaterContin. 2026;86(3):8 3
+• We introduce a guided multimodal fusion strategy that explicitly combines optical and topographic
+features at both encoder and decoder stages. The gated fusion module learns adaptive weighting with
+confidenceregularization,ensuringstableandbalancedfeatureintegrationacrossmodalities.
+• We replace conventional transposed convolutions with learnable sub-pixel upsampling, mitigating
+checkerboard artifacts and improving high-resolution reconstruction quality with reduced computa-
+tionaloverhead.
+2 RelatedStudiesonLandslideSegmentation
+Landslidesarehighlydestructivehazardsthatrequirerapidandaccuratemappingforeffectivedisaster
+mitigation. With the advent of deep learning, convolutional neural networks (CNNs) and their extensions
+have become the dominant methodology for landslide segmentation analysis. Recent studies increasingly
+formulatethetaskassemanticsegmentation,whereeachpixelinhigh-resolutionopticalimagery(typically
+0.5–10 m spatial resolution from satellites such as WorldView, PlanetScope, Sentinel-2, or GaoFen) is
+classifiedaseitherlandslideornon-landslide.
+This section synthesizes prior research on landslide segmentation by organizing representative works
+according to four key technical challenges identified in recent literature: (1) detecting visually blurred or
+reliclandslides,(2)integratingheterogeneousmulti-sourcedata,(3)copingwithlimitedannotateddatasets,
+and (4) improving segmentation accuracy. This organization reflects the main difficulties addressed by our
+proposedframeworkandprovidescontextforthedesignchoicesdiscussedin Section3.
+Despite notable progress, landslide segmentation research continues to face these core challenges. The
+followingsubsectionssummarizerepresentativestudiescorrespondingtoeachaspect.
+2.1 VisuallyBlurred(Relic)Landslides
+Inactive or relic landslides are often difficult to identify in optical imagery because their visual
+characteristicsdependonmultiplefactorssuchasthet imeelapsedsincefailure,vegetationregrowth,surface
+erosion, and local climatic conditions, which can collectively lead to low-contrast or blurred boundaries in
+visible-band imagery [3,4]. To address this, multi-stream and attention-based segmentation networks have
+beenproposed.Forexample,feature-fusionsegmentationnetwork(FFS-Net)combinesopticaltexturewith
+DEM-derivedtopographiccues(i.e.,elevation-basedterrainattributessuchasslope,aspect,andcurvature),
+significantly improving the segmentation of blurred landslides over CNN-based baselines [3]. Similarly,
+hyper-pixel-wisecontrastivelearningaugmentedsegmentationnetwork(HPCL-Net)introduceshyper-pixel
+contrastivelearningtoenhancefeaturerepresentationinsmallorambiguouslandslidepatches[ 16].Recently,
+Hu et al. [12] proposed a cross-attention landslide detector (CALandDet) framework that captures global
+contextforimprovedsegmentationofreliclandslides,outperformingCNN-basedbaselines.
+2.2 IntegratingMulti-SourceData
+The fusion of multi-modal inputs such as RGB (Red-Green-Blue), DEM, and slope layers has con-
+sistently improved landslide delineation. DEMs contribute elevation gradients and slope breaks that can
+help clarify landslide boundaries obscured in spectral imagery, although the slope information accurately
+reflects landslide morphology only when the DEM is acquired after the failure event. Studies using dual-
+stream networks, such as the gated dual-stream convolutional neural network (GDSNet), demonstrate that
+gatedfeaturefusionofRGBandDEMinputsachieveshigherdetectionaccuracythansingle-modalitymod-
+els[3,17].TheLandslide4Sensebenchmarkfurthervalidatesthis,showingthatnetworksincorporatingDEM
+and slope layers outperform those using only Sentinel-2 optical data across multiple global test sites [8,18].
+Other approaches combine mathematical morphology with DEM and orthophoto data to extract reliable
+
+--- PAGE 4 ---
+4 ComputMaterContin. 2026;86(3):8
+landslide polygons [19]. More recently, Wu et al. [9] proposed a hybrid CNN–Transformer fusion network
+thatintegratesDEMwithopticalfeatures,achievingsuperioraccuracyonmulti-regionalbenchmarks.
+2.3 HandlingSmallDatasets
+The scarcity of pixel-wise labeled landslide data presents a critical bottleneck for developing and
+validating deep learning models. Supervised segmentation networks rely on accurately annotated masks
+to optimize loss functions, learn discriminative spatial features, and evaluate model performance across
+heterogeneousterrainconditions.Insufficientlabeleddataoftenleadtooverfittingandpoorgeneralization,
+highlighting the need for large, well-annotated datasets to advance reliable and transferable landslide
+mapping.Manualdelineationoflandslidesiscostlyandtime-consuming,leadingtolimitedtrainingsamples.
+To mitigate this, researchers employ data augmentation, transfer learning, and ensemble methods. For
+example, Faster R-CNN with aggressive augmentation improved detection recall under limited training
+data[5].Transferlearningfromlarge-scaleimagedatasets(e.g.,ImageNet)consistentlyboostsperformance;
+Chandraetal.[ 4]demonstratedthatU-NetwithResNetbackbonesachievednear-perfectlandslidedetection
+accuracy,farsurpassingmodelstrainedfromscratch.Beyondsupervisedlearning,unsupervisedandweakly
+supervisedstrategiessuchasmultiscaleadaptationandcontrastivelearningareemergingtoreducereliance
+onextensivegroundtruth[ 7].
+2.4 ImprovingSegmentationAccuracy
+Recent architectures enhance accuracy through attention mechanisms, multi-scale feature fusion, and
+advanced decoder designs. FFS-Net integrates multiscale channel attention to balance fine textures with
+semantic context [3], while the method proposed by Lu et al. [20] applies lightweight multi-scale fusion
+to boost pixel-level precision. Advanced U-Net variants incorporating multi-sensor inputs and refined loss
+functions consistently outperform vanilla U-Net baselines [4,19]. Ensemble strategies and hybrid CNN-
+Transformer models are also being explored for boundary refinement and context modeling [7,10,11,21].
+The Landslide4Sense benchmark confirms that specialized fusion-based architectures can yield IoU and
+F1-score improvements of 5–10% compared to earlier CNNs [8,18]. These developments underscore the
+importance of multi-branch, attention-augmented, and transformer-based designs for advancing landslide
+segmentation performance.
+3M e t h o d s
+This section describes the proposed dual-stream architecture for landslide segmentation from multi-
+modalsatelliteimagery.
+3.1 Overview
+The framework adopts a dual-stream encoder–decoder design to exploit complementary optical and
+topographicfeatures.Asillustratedin Fig.2,twogeographicallyco-registeredinputsStreamA(opticalRGB)
+and Stream B (DEM) are processed by a siamese EfficientNet-B4 backbone [22]w i t hs h a r e dw e i g h t sf o r
+consistent feature extraction. Each encoder produces five hierarchical feature maps{f
+iA}5
+i=1 and {fiB}5
+i=1
+capturingfine-to-semanticrepresentations.
+Mid-level features(f3B, f4B)from Stream B are fused with optical counterparts through a GateFuse
+module,strengtheningsemanticalignmentwhilepreservingmodality-specificshallowlayerdetails (f1, f2).
+Twoadaptivedecodersprogressivelyreconstructhigh-resolutionrepresentationsviacascadedTransUpand
+UpFlex modules. Decoder A operates on fused features for cross-modal representations, while Decoder B
+
+--- PAGE 5 ---
+ComputMaterContin. 2026;86(3):8 5
+reconstructs Stream B independently to retain topographic specificity. Intermediate outputs(x3A,x4A)and
+(x3B,x4B)undergolate-stagegatedfusionforenhancedboundaryprecision.
+Figure2: Architectureofthe proposeddual-streammodelforthe landslidesegmentation
+The fused decoder output is upsampled via SubPixelUp and projected through 1×1 convolution to
+obtain main predictionˆymain ∈RK×H×W. Two auxiliary predictions(ˆyaux2, ˆyaux3)from intermediate stages
+provide deep supervision, improving gradient flow and training stability. The architecture integrates gated
+fusion at encoder and decoder levels, attention-guided reconstruction, and multi-scale supervision for
+accuratelandslidesegmentation.
+3.2 FeaturesExtractedfromthePretrainedNetwork
+Both input streams are processed by a similar backbone trained on ImageNet. Each encoder extracts
+a five-level hierarchy of multi-scale feature maps, capturing fine textures at shallow layers and semantic
+contextatdeeperlayers.Intermediatefeaturesfrombothstreamsareretainedasskipconnectionstoguidethe
+decodersduringreconstruction.StreamAfeatures (a
+1,..., a4)feedthefuseddecoderbranch,whileStream
+
+--- PAGE 6 ---
+6 ComputMaterContin. 2026;86(3):8
+Bf e a t u r e s(b1,..., b4)support the modality-specific decoder. This shared pretrained backbone accelerates
+convergenceandstabilizestrainingonlimitedlandslidesamples.
+3.3 AdaptiveDecoder
+TheadaptivedecodercomprisesthreecomplementarymodulesSubPixelUp,TransUp,andUpFlexthat
+collectively address global alignment, selective fusion, and efficient upsampling. Unlike prior architectures
+applyingupsamplingandattentionsequentially,thisunifieddesignintegratesthesemechanismscoherently.
+TransUp performs sub-pixel upsampling with lightweight cross-attention for global context alignment
+between decoder and skip features. The attention mechanism is applied directly across the skip-feature
+space rather than through flattened spatial tokens,enabling modality- and depth-aware fusion without
+excessivecomputationaloverhead.UpFlexextendsclassicalU-Netskipconnectionsbyintegratingsub-pixel
+upsampling with attention-gated fusion for spatial refinement. Its flexible design operates efficiently across
+multiple decoder scales without parameter redundancy, adaptively emphasizing salient encoder features
+while suppressing irrelevant noise. SubPixelUp provides the core upsampling operation, ensuring artifact-
+freeresolutionrecoverywithreducedcomputationaloverheadcomparedtotransposedconvolutions.
+3.3.1SubPixelUp
+The SubPixelUp module performs learnable upsampling by transforming channel information into
+spatial resolution through pixel-shuffle [23]. Given input featurez ∈R
+Cin×H×W, desired output channels
+Cout, and upscaling factorr =2, a pointwise convolution expands the channel capacity byr2,p r o d u c i n g
+u ∈R(Cout⋅r2)×H×W,a si l l u s t r a t e di nFig.2. After Layer Normalization and Rectified Linear Unit (ReLU)
+activation, ˜u =ReLU(LN(u)),pixel-shufflerearrangeschannelsintospatialdetail:
+y =PixelShuffler(˜u), y ∈RCout×(rH)×(rW).( 1 )
+This design enables stable resolution recovery while preserving spatial features, serving as the core
+upsampling unitin bothTransUpandUpFlex.
+3.3.2TransUp
+The TransUp module integrates sub-pixel upsampling with lightweight cross-attention for efficient
+resolution restoration and context alignment. As shown inFig.3, decoder feature d is upsampled by
+r =2( Eq.(1)) to produced↑ aligned with encoder skip features. Both features are projected through
+1×1 convolutions to form queriesQ =Conv1×1(d↑)and key–value pairsK,V =Conv1×1(s).M u l t i - h e a d
+cross-attentionfollowedbyresidualmultilayerperceptronMLPrefinementproducesupdatedquery ˜Q:
+y =ReLU(LN2d(Conv3×3(˜Q +MLP(LN(˜Q))))) (2)
+Thiscompactdesignachievesartifact-freeupsamplingwhileenhancingsemanticconsistencybetween
+decoderandskipfeatureswithoutexcessivecomputationaloverhead.
+3.3.3UpFlex
+The UpFlex module integrates learnable upsampling, attention-gated skip fusion, and local convo-
+lutional refinement. As illustrated inFig.4,d e c o d e rf e a t u r ed is upsampled withr =2f o l l o w i n gEq.(1),
+producingd↑=SubPixelUp(d)alignedwithskipfeature s.Anattentiongatemodulatestheskipconnection:
+
+--- PAGE 7 ---
+ComputMaterContin. 2026;86(3):8 7
+α =σ(LN(Wg ∗d↑)+LN(Wx ∗s)),w h e r eσ is sigmoid activation andWg, Wx are 1×1 convolutions. The
+gatedfeature ˜s =α⊙s is concatenated withd↑andrefinedthroughsuccessive3 ×3 convolutions:
+y =DoubleConv([˜s, d↑]).( 3 )
+Th i ss e l e c t i v ef u s i o ne n h a n c e ss p a t i a lp r e c i s i o nand boundary delineation, improving segmenta-
+tionaccuracy.
+Figure3: TheproposedTransUpmodule
+Figure4: TheproposedUpFlexmodule
+
+--- PAGE 8 ---
+8 ComputMaterContin. 2026;86(3):8
+3.4 GuidedFeatureFusion
+The proposed fusion design is inspired by the gated multimodal unit introduced in [24]a n da d a p t e d
+here for pixel-level feature integration. As illustrated inFig.2, the GateFuse module adaptively merges
+complementaryinformationfromthetwoinputstreamsortheirdecoderbranches.Here, aandbrepresent
+featuremapsfromdifferentmodalities,eachofdimension RC×H×W.Aspatialattentionmask αisgeneratedas
+α =σ(Conv1×1([a;b])),where [a;b]denoteschannel-wiseconcatenationand σ(⋅)isthesigmoidactivation.
+Thefusedfeatureisthencomputedas
+f =α⊙a+(1−α)⊙b,( 4 )
+where⊙indicateselement-wisemultiplication.Topromot econfidentfusiondecisions,aregularizationterm
+isadded:
+R = 1
+HW ∑
+i,j
+αi,j (1−αi,j), (5)
+whichpenalizesuncertaingating( α ≈0.5)andstabilizesmultimodallearning.
+3.5 LossFunction
+To address severe class imbalance and guide confident multimodal fusion, the network employs a
+compound loss combining Tversky segmentation loss [25] with the gating regularization term inEq.(5).
+This formulation stabilizes training, improves recall of sparse landslide pixels, and enforces decisive gating
+acrossfusionstages.Followingthedeepsupervisionstrategyin[ 26],themodelgeneratesamainprediction
+ˆy
+main and two auxiliary outputs(ˆyaux2, ˆyaux3)from intermediate decoder stages. The segmentation loss is
+thenformulatedas
+Ltversky =λ0 ℓ(ˆymain,y)+λ1 ℓ(ˆyaux2,y)+λ2 ℓ(ˆyaux3,y),( 6 )
+where ℓ(⋅)denotes the pixel-wise Tversky loss with hyperparametersα =0.3 and β =0.7 to emphasize
+recall over precision, particularly beneficial for detecting sparse landslide regions. To further stabilize the
+gating mechanism and prevent unreliable fusion weights, a regularization term with weightλr =10−3 is
+incorporated,yieldingthetotalobjectivefunction
+L =Ltversky +λr ∑
+j
+Rj, (7)
+where Rj denotes the gating regularization at fusion stagej. This composite loss effectively balances
+segmentationaccuracywithstablemultimodalintegrationthroughoutthenetworkhierarchy.
+4 Experiment
+Inthissection,wepresentthedatasets,evaluationmetrics,baselinemodels,andimplementationdetails
+of our proposed method. We then evaluate performance on two real-world datasets and finally conduct
+ablationstudies.
+4.1 DatasetsandEvaluationMetrics
+Whilelarge-scaledatasetssuchastheChineseAcademyofSciences(CAS)LandslideDataset[ 27]pro-
+vide multi-sensor coverage across diverse terrains, co-registered multi-modal datasets remain limited [28].
+
+--- PAGE 9 ---
+ComputMaterContin. 2026;86(3):8 9
+Optical data suffer from cloud cover and daylight constraints, whereas SAR can penetrate clouds [29], yet
+fewdatasetsprovideco-registeredSARorDEMforeffectivemulti-modalfusion.
+The Bijie dataset[30] is an optical benchmark from Bijie City, Guizhou Province, China, covering
+26,853 km2 in the Tibetan Plateau transitional zone (altitude 457–2900 m). This landslide-prone region
+features steep terrain,unstablegeology, andheavy rainfall (849–1399 mm annually).Thedatasetcomprises
+770 positive landslide samples (rock falls, rock slides, debris slides) and 2003 non-landslide samples from
+TripleSat imagery (May–August 2018, 0.8 m resolution). Each sample includes RGB imagery, manually
+delineated masks verified through field surveys, and DEM tiles (2 m elevation accuracy). Non-landslide
+samples represent diverse backgrounds (mountains, villages, rivers, forests, agricultural lands). Despite its
+valueasabenchmark,coverageislimitedtooneregionandacquisitionperiod.
+TheLandSlide4Sensedataset [8]isaglobalbenchmarkcomprisingSentinel-2multispectralimagery(14
+bands at 10 m resolution) and DEM-derived features from the Advanced Land Observing Satellite Phased
+Array type L-band Synthetic Aperture Radar (ALOS PALSAR). It provides 3799 training, 245 validation,
+and 800 test patches (128×128 pixels) withpixel-wise masksfor training.Spanningmultiple globalregions
+(2015–2021), it captures shallow translational slides and debris flows caused by rainfall, erosion, or anthro-
+pogenic disturbances. While offering greater environmental diversity than site-specific datasets, its 10 m
+resolutionmaymisssmalllandslides,andthepatch-baseddesignlimitscontextualinformation.
+Landslidesegmentationisformulatedasbinaryclas sificationwithstrongclassimbalance.Performance
+isevaluatedusingfourpixel-levelmetrics:
+Precision= TP
+TP +FP ,R e c a l l= TP
+TP +FN ,F 1 = 2TP
+2TP +FP +FN ,I o U = TP
+TP +FP +FN ,( 8 )
+where precision andrecall measure accuracyandcompleteness, whileF1 andIoU quantifyoverall segmen-
+tationquality.Twoimage-levelmetricsassessthreshold-independentrobustness:AUROCevaluatesranking
+consistency,andAUPRCsummarizesprecision–recalltrade-offs:
+AUROC=∫
+1
+0
+TPR(t)dFPR(t),A U P R C=∫
+1
+0
+Precision(r)dRecall(r).( 9 )
+Together,thesemetricsprovidecomprehensiveevaluationofpixel-wiseaccuracyandmodelreliability
+underclassimbalance.
+4.2 BaselineMethods
+To ensure a comprehensive and fair evaluation, we compared the proposed model with a diverse set
+of segmentation architectures representing the major evolutionary trends in semantic segmentation for
+landslides. The selected baselines include both classical convolutional networks and recent attention or
+transformer-based designs that have been widely adopted in remote sensing and landslide mapping. This
+diversity allows us to assess the relative contribution of multimodal fusion, attention mechanisms, and
+adaptivedecodingwithinaunifiedbenchmark.
+Among convolutional encoder–decoder networks, U-Net [2], DeepLabv3+[3]a n dL i n k N e t[31]s e rv e
+asfoundationalCNNbaselinesknownfortheirefficiencyandstronglocalizationperformance.Dual-Stream
+U-Net [32,33] extends this paradigm to multimodal and multi-temporal settings, providing a reference for
+assessing the benefit of dual-stream fusion. More recentvariants, such as the residual-multihead-attention
+unet (RMAU-NET) [34] and the dilated convolution and EMA attention with pixel attention-guided unet
+(DEP-UNet) [35] incorporate residual and dense connections, multi-head attention, and pyramid pooling
+
+--- PAGE 10 ---
+10 ComputMaterContin. 2026;86(3):8
+toenhancemulti-scalecontextandmitigateclassimbalance.Together,thesearchitecturesestablishastrong
+baselineforevaluatingimprovementsintroducedbyouradaptivedecoderandgatedfusionmechanisms.
+We further include state-of-the-art attention and transformer-based models to represent the current
+frontier of landslide segmentation. ShapeFormer [21] leverages vision transformers and shape priors for
+boundary-aware segmentation, while the enhanced multi-scale residual high-resolution network (EMR-
+HRNet) [11] fuses multi-resolution features through an efficient refinement module built upon HRNet. The
+global information extraction and multi-scale feature fusion segmentation network (GMNet) [36] adopts
+a multi-branch design combining global, local, and morphological features via a gated fusion mechanism.
+Although these models capture richer context through self-attention and multi-scale fusion, they typically
+operate on single-modality optical data and lack explicit cross-stream gating or deep supervision. Our
+frameworkcomplementstheseapproachesbyunifyingattention,multimodalfusion,andadaptivedecoding
+intoalightweightdual-streamarchitecturespe cificallytailoredforlandslidesegmentation.
+4.3 DatasetPreprocessing
+FortheBijiedataset,thelandslideandnon-landsl idesamplesweremergedandsplitinto70%,20%,and
+10% subsets for training, validation, and testing, yielding 1941, 554, and 278 samples, respectively. For the
+Landslide4Sensedataset,weadoptedtheofficialsplitof3799training,245validation,and800testimagesas
+definedbythedatasetauthors.Allimageswereresizedto256 ×256pixelsforconvolutionalbackbonesand
+224×224forvisiontransformers,withstandardaugmentations(randomflips,Gaussiannoise,andContrast
+LimitedAdaptiveHistogramEqualization(CLAHE))appliedduringtraining.
+In the Bijie dataset, each patch provides RGB and DEM layers. Stream A receives the RGB composite,
+whileStreamBusestheDEMreplicatedthreetimes,formingpairedsix-channelinputsthatpreservearchi-
+tectural symmetry. For the Landslide4Sense dataset, Stream A uses RGB channels, and Stream B combines
+normalized difference vegetation index (NDVI), slope, and DEM features. This configuration efficiently
+combinesoptical,topographic,andvegetationinformation,balancingperformanceandcomputationalcost.
+TheNDVIiscomputedfromthered( R)andnear-infrared( NIR)bandsas:
+NDVI=NIR −R
+NIR +R. (10)
+This configuration allows both datasets to be processed in a consistent dual-stream manner, while
+leveragingcomplementaryspectralandtopographicinformationforlandslidesegmentation.
+4.4 ExperimentalSettings
+All experiments were conducted in Python 3.10 using PyTorch 2.6.10 on Ubuntu 22.04.4 LTS, with an
+Intel(R) Xeon(R) Platinum 8350C CPU @ 2.60 GHz, an NVIDIA RTX A6000 GPU (Graphics Processing
+Unit)(48GB).Thehyperparametersusedaredetailedin Table 1.
+Table 1:Modelhyperparametervalues
+Hyperparameter Value
+Optimizer Adam
+Lossfunction Tverskyloss
+Pretrainedweights True
+Encoderfreeze True
+(Continued)
+
+--- PAGE 11 ---
+ComputMaterContin. 2026;86(3):8 11
+Table 1 (continued)
+Hyperparameter Value
+Learningrate 3 ×10−4
+Weight decay 1 ×10−4
+Batchsize 32
+Epochs 100
+Activationfunctions ReLU,Softmax,Sigmoid
+TheAdamoptimizerwasemployedwithaninitiallearningrateof3 ×10−4 andweightdecayof1 ×10−4.
+Modelsweretrainedfor100epochswithabatchsizeof32.Tverskylosswasusedtoaddressclassimbalance,
+withsigmoidactivationinthefinallayerforprobabilisticpredictions,ReLUinconvolutionalmodules,and
+softmaxinthecross-attentionmechanism.
+4.5 ExperimentalResultsandAnalysis
+This section presents quantitative and qualitative results on the Bijie and Landslide4Sense datasets.
+Trainingandvalidationcurvesareprovidedin Appendix A(Figs.A1 andA2).
+4.5.1ResultsontheBijieDataset
+Table 2compares the proposed model against baseline methods on the Bijie dataset. The proposed
+framework achieved superior performance across all metrics. Classical CNN models exhibited strong
+precision but limited spatial overlap (IoU<0.78), while transformer-based approaches improved recall
+butshowedinconsistentboundarydelineation.Recentfusionnetworks(DEP-UNet,EMR-HRNet,GMNet)
+enhancedoverallqualityyetremainedinferiortotheproposedmodel.
+Table 2:Performancecomparisonon theBijie dataset
+Model Acc Precision Recall F1 IoU
+UNet[2] 0.9798 0.9013 0.8642 0.8065 0.7776
+Dual-streamUNet[ 32] 0.9824 0.8768 0.8877 0.8084 0.7809
+LinkNet[31] 0.9750 0.8450 0.8707 0.8577 –
+DeepLabv3+[3] – 0.8443 0.8837 0.8635 0.7599
+TransUNet[21] – 0.8724 0.8823 0.8773 0.7815
+ShapeFormer[21] – 0.8674 0.8952 0.8811 0.7872
+RMAU-NET[34] – 0.7454 0.7414 0.7434 0.5733
+DEP-UNet[35] – 0.8026 0.8806 0.8398 0.8386
+EMR-HRNet[11] 0.9468 0.8791 0.9115 0.8950 0.8170
+GMNet[36] – 0.8982 0.9179 0.9080 0.8304
+Proposedmodel 0.9896 0.9452 0.9249 0.9110 0.8839
+Note: Bold numbers highlight the top-performing results across correspond-
+ingmetrics.
+4.5.2ResultsontheLandslide4SenseDataset
+Table 3summarizes the comparative results on the Landslide4Sense dataset. The proposed model,
+using six input bands (RGB, NDVI, Slope, and DEM), achieved an F1 score of 0.753 and IoU of 0.677,
+outperformingtheResUNetbaseline[ 8]trainedwithall14spectralbands.Comparedwithentriesfromthe
+
+--- PAGE 12 ---
+12 ComputMaterContin. 2026;86(3):8
+Landslide4Sense Competition [18], including U-Net (F1 0.598, RGB+SWIR), Deeplabv3 (F1 0.592, NGB),
+andSwinTransformer(F10.656,RGB),ourapproachachievedthehighestsegmentationaccuracywithfewer
+inputchannels.
+Table 3:PerformancetableontheLandslide4Sensedataset
+Model Bands F1-Score IoU
+UNet[18]6 ( R G B +SWIR) 0.598 –
+Deeplabv3[18]3 ( N G B ) 0 . 5 9 2 –
+Swintransformer[ 18]3 ( R G B ) 0 . 6 5 6 –
+ResUNet[8]1 4 ( S e n t i n e l - 2+DEM+Slope) 0.716 0.653
+Proposedmodel 6(RGB +NDVI+Slope+DEM) 0.753 0.677
+Note: Models differ in the number and type of spectral bands used, so the reported
+results should be interpreted as indicative rather than directly comparable. Bold
+numbershighlightthetop-performingresultsacrosscorrespondingmetrics.
+4.6 AblationStudy
+We conduct ablation experiments to evaluate the contribution of individual components within the
+proposed framework, including the choice of backbone network, the effect of fusion strategies, the role of
+decodercomponents,andtheimpactofdeepsupervisio n.Allexperimentswereconductedunderidentical
+settingsforafaircomparisononBijiedataset.
+4.6.1EffectofPretrainedBackbones
+SeveralpretrainedencoderswithImageNetweightswereevaluatedtoassessbackboneselectionimpact
+on segmentation performance.Fig.5 illustratesthetrade-offbetweenF1score,IoU,andmodelparameters.
+Figure5: Influence of different backbones on segmentation performance
+
+--- PAGE 13 ---
+ComputMaterContin. 2026;86(3):8 13
+AmongCNN-basedbackbones,ResNet50andResNet101achievedcomparableperformance(F1 ≈0.898,
+IoU≈0.868),whileDenseNet121yieldedslightlylowerscores(F10.8891,IoU0.8586)withfewerparameters.
+MobileNetV3-Small exhibited the weakest performance (F1 0.8080, IoU 0.7766). EfficientNet-B4 achieved
+thehighestperformance(F10.9110,IoU0.8839)withonly1.24Mparameters.Thetransformer-basedVision
+Transformer-Base (ViT-Base) (16/224) utilized 39.10M parameters but yielded lower accuracy (F1 0.8730,
+IoU0.8413).
+Detailed computational efficiency metrics, including GFLOPs, FPS, and memory usage, are provided
+inAppendix B(Table A1).
+4.6.2EffectofFusionStrategies
+We analyzed the impact of different fusion strategies at both pixel-level (segmentation) and image-
+level (presence detection) on 278 test images (77 positive, 201 negative).Table 4compares variants from a
+single-streamchannelfusionbaselinetoprogressivelyaddinglatefusion,earlyfusionatselectedstages,and
+multi-stagefusion.
+Table 4:Comparisonofdifferentfusionstrategiesatpixellevel(segmentation)andimagelevel(presencedetection)
+Fusionstrategy Pixel-levelsegmentation Image-levelpresencedetection
+Acc Recall Precision F1(Dice)/oU AUROC AUPRC BestF1 Threshold
+Single-streamchannelfusion 0.9867 0.9154 0.9134 0.8837/0.8522 0.9485 0.9330 0.9072 0.905
+Onlylatefusion 0.9859 0.9225 0.9391 0.9002/0.8712 0.9632 0.9628 0.9474 0.680
+Earlyfusio n(stage3,4) + latefusion 0.9896 0.9249 0.9452 0.9110 /0.8839 0.9636 0.9636 0.9536 0.925
+Earlyfusio n(stage1 –5)+ latefusion 0.9860 0.9423 0.8958 0.8801/0.8508 0.9790 0.9672 0.9202 0.910
+Fusionatallstages(early + late) 0.9860 0.9459 0.8902 0.8774/0.8472 0.9698 0.9684 0.9536 0.955
+Note:Boldnumbershighlightthetop-performingresultsacrosscorrespondingmetrics.
+The single-stream baseline achieved moderate performance but exhibited weaker image-level
+detection. Late fusion alone improved both segmentation and detection metrics, though the low
+optimal threshold (0.68) indicates reduced model confidence near decision boundaries. The opti-
+mal configuration—early fusion at stages 3 and 4 combined with late fusion—achieved the highest
+segmentation performance (F1=0.9110,IoU =0.8839) while maintaining robust image-level detection
+(AUROC=0.9636,bestF1 =0.9536). Expanding fusion to all encoder stages degraded pixel-level precision
+despitecompetitiveimage-levelmetrics(AUROCupto0.9790),suggestingthatexcessivefusionintroduces
+redundancyandimpairsspatialaccuracy.
+4.6.3EffectofDecoderComponents
+We conducted ablation experiments to assess the contribution of three decoder modules: TransUp,
+UpFlex, and GateFuse.
+Table 5shows that UpFlex provides the largest individual improvement (F1=0.90 vs. baseline 0.78),
+demonstrating its effectiveness for spatial refinement. TransUp with GateFuse achieves F1=0.85, while
+combining TransUp and UpFlex yields F1=0.88. The full configuration with all three modules achieves
+optimalperformance(F1 =0.91),confirmingtheircomplementarycontributionstosegmentationaccuracy.
+
+--- PAGE 14 ---
+14 ComputMaterContin. 2026;86(3):8
+Table 5:Impact of decoder componentson segmentationperformance
+TransUp UpFlex GateFuse F1score
+××× 0.78
+✓ × ✓ 0.85
+× ✓✓ 0.90
+✓✓ × 0.88
+✓✓✓ 0.91
+4.6.4EffectofDeepSupervision
+Deep supervision [26] is a widely adopted technique in segmentation networks, proven to enhance
+performance by injecting auxiliary losses at intermediate decoder stages to improve gradient flow and
+regularization.Inourstudy,allexperimentsincorporateddeepsupervision( Section3.5)andregulariza tion
+(Section3.4)wherevergatedfusionwasapplied.
+Empirically,thisdesignconsistentlyresultedinaperformanceboostof1%–2%acrossmetricscompared
+totrainingwithoutdeepsupervision.Theimprovementwasmostnotableinchallengingcaseswithsmallor
+fragmentedlandslideregions,whereauxiliarysupervisionguidedthedecodertoproducesharperandmore
+consistentsegmentationmasks.Thesefindingsalignwi th prior evidence that deep supervision strengthens
+trainingstabilityandimprovesgeneralizationinencoder–decodernetworks.
+5D i s c u s s i o n
+Theexperimentalevaluationhighlightskeyaspectsoftheproposedframeworkcorrespondingtodesign
+choicesin Sections3 and4.
+The backbone analysis (Section4.6.1) confirms that lightweight architectures like EfficientNet-B4
+achieve superior segmentation performance with fewer parameters than heavier alternatives (ResNet101,
+ViT),enablingefficientreal-timelandslidemonitoringwithoutsacrificingaccuracy.
+Fusion strategy comparisons (Section4.6.2) show that combining early fusion at mid-level encoder
+stages with gated late fusion at decoder stages maximizes complementary information while avoiding
+redundancy. Single-stream fusion achieved baseline performance, but staged gated fusion substantially
+improved both pixel-level segmentation and image-level detection. Indiscriminate fusion across all levels
+introducednoiseandreducedspatialprecision.
+Decoder ablations (Section4.6.3) reveal that UpFlex provides the largest individual improvement
+through attention-gated skip fusion. The combination of TransUp, UpFlex, and GateFuse achieved opti-
+mal performance, validating their complementary roles in semantic alignment, spatial refinement, and
+adaptivefusion.
+Deep supervision (Section4.6.4) consistently improved training stability and performance by 1%–2%,
+particularly for small, fragmented landslides where auxiliary losses recovered finer details, aligning with
+establishedregularizationbenefitsinencoder–decodernetworks.
+Baseline comparisons (Section4.5) demonstrate that integrating staged fusion, adaptive decoders,
+and deep supervision enables our approach to outperform U-Net variants, ShapeFormer, and GMNet
+on the Bijie dataset. Results on Landslide4Sense confirm that optimized feature selection (RGB, NDVI,
+Slope, DEM) outperforms full-band or single-modalityinputs, emphasizing strategic data fusion in remote
+sensingapplications.
+
+--- PAGE 15 ---
+ComputMaterContin. 2026;86(3):8 15
+LimitationsandFutureWork
+Despite strong results, illustrated inFig.6, challenges remain for future work. As shown inFig.7,
+the model still struggles in scenes with complex backgrounds and fine boundaries, occasionally leading to
+missed or imprecise detections. Performance differences between the Bijie and Landslide4Sense datasets
+furtherindicatesensitivitytoinputdataquality,particularlyresolution.TheBijiedatasetbenefitsfromhigh-
+resolutionopticalandDEMsthatcapturedetailedtopographicgradients,whereascoarseDEMsmayreduce
+boundaryprecisionandlimitmodeltransferability,aknownconstraintinlarge-scalelandslidemapping.
+The current framework is limited to optical and topographic input with single temporal pairs.
+Future work will focus on integrating synthetic aperture radar (SAR) data for all-weather robustness and
+employing temporal fusion to capture pre and post-event changes. Incorporating edge-aware refinement,
+boundary-sensitive loss functions, and domain adaptation will further enhance segmentation accuracy
+and generalization across varied terrains, making the framework more adaptable for large-scale landslide
+monitoring.
+Figure6: Qualitativeresultsoftheproposedsegmentationframeworkacrosstwobenchmarkdatasets:( a)BijieDataset
+and (b) LandSlide4Sense Dataset. For each dataset, the sequence displays the RGB image, annotated ground truth,
+predicted segmentation mask, and heatmap overlaid on the RGB image. The heatmap highlights landslide regions in
+red(positive)andnon-landslideareasinblue(negative)
+
+--- PAGE 16 ---
+16 ComputMaterContin. 2026;86(3):8
+Figure 7:Examples of challenging cases from the Bijie and Landslide4Sense datasets. Each column shows the RGB
+image,theannotatedgroundtruth,andthepredictedsegmentationmask.Thesesamplesillustratefailurecaseswhere
+the model struggles in complex environments, leading to missed detections or inaccurate delineation of landslide
+boundaries
+6 Conclusion
+This study presented a lightweight dual-stream segmentation framework for mapping landslides from
+remote sensing imagery. The proposed architecture employs a synergistic combination of a dual encoder-
+decoder design that preserves modality-specific fidelity while enabling cross-stream information exchange
+through guided gated fusion of optical and topographical features. An adaptive decoder incorporating
+cross-attention and attention-guided refinement further enhances boundary delineation and reduces false
+positives.Comprehensiveexperimentsontwobenchmarkdatasetsdemonstratedthestrongperformanceof
+the proposed model, achieving an F1-score of0.9110 and an IoU of0.8839on the Bijie dataset, surpassing
+state-of-the-artbaselines.
+The proposed model effectively segmented various types of landslides, including shallow slides, rock
+falls, and debris slides, demonstrating adaptability across datasets with different geomorphological and
+climatic triggers. Due to its compact design and computational efficiency, the model is well-suited for
+rapidregionalmappingandnearreal-timedisasterresponse,withpotentialforintegrationintooperational
+geohazard monitoring systems. Future work will explore edge-aware refinement modules, multi-temporal
+andSARdatafusion,anddomainadaptationstrategiestoimprovegeneralizationacrossdiversegeographic
+environments. Through these extensions, the proposed framework is expected to further enhance the
+reliability,scalability,andpracticalityofautomatedlandslideinventorymappinginreal-worldapplications.
+Acknowledgement: The authors would like to thank the School of Computer Science, Chongqing University, for
+providing the laboratory facilities and experimental resources that supported this research. During the preparation of
+this manuscript, the authors utilized ChatGPT (version GPT-5, OpenAI) for assistance in text refinement and LaTeX
+formatting.TheauthorshavecarefullyreviewedandrevisedallAI-assistedcontentandacceptfullresponsibilityforthe
+accuracyandintegrityofthemanuscript.
+Funding Statement:This research was funded by the National Natural Science Foundation of China, grant number
+62262045,theFundamentalResearchFundsfortheCentralUniversities,grantnumber2023CDJYGRH-YB11,andthe
+Open Funding of SUGON Industrial Control and Security Center, grant number CUIT-SICSC-2025-03.
+
+--- PAGE 17 ---
+ComputMaterContin. 2026;86(3):8 17
+AuthorContributions: Theauthorsconfirmcontributiontothepaperasfollows:Conceptualizationandmethodology,
+Md Minhazul Islam and Yunfei Yin; experimental setup, Zheng Yuan; programming, Md Minhazul Islam; validation,
+Md Minhazul Islam, Md Tanvir Islam and Zheng Yuan; formal analysis, Md Minhazul Islam; investigation and data
+curation, Md Minhazul Islam and Argho Dey; writing—original draft preparation, Md Minhazul Islam; writing—
+review and editing, Md Tanvir Islam and Yunfei Yin; supervision, Yunfei Yin. All authors reviewed the results and
+approved the final version of the manuscript.
+AvailabilityofDataandMaterials: Thecodesupportingthisstudyisopenlyavailableat https://github.com/mishaown/
+DiGATe-UNet-LandSlide-Segmentation(accessedo n3N o vember20 25).
+Thedatasetsused—BijielandslidedatasetandLandslide4Sense—arebothpubliclyaccessible:
+• Bijie landslide dataset:Provided by Ji et al. of Wuhan University, this dataset includes 770 landslide images and
+2003non-landslidesamples.Itcanbedownloadedfromtheofficialsite: http://gpcv.whu.edu.cn/data/Bijie_pages.
+html[30](accessedon3November2025).
+• Landslide4Sense dataset: A multi-sensor landslide benchmark compiled from various global regions
+(spanning2015–2021), containing 3799 training images, 245 validation, and 800 test samples, with 14 data bands
+including Sentinel-2, slope and DEM layers. This is available via the Institute of Advanced Research in Artificial
+Intelligence(IARAI)Landslide4Senserepository/website: https://www.iarai.ac.at/landslide4sense[8](accessedon
+3N o vember20 25).
+Bothdatasetsareopenlyavailableundertermsoftheiroriginalpublicationandhostingplatforms.
+EthicsApproval: The data used in this study were publicly available datasets on the Internet. No human participants
+oranimalswereinvolvedinthisresearch.
+Conflicts of Interest:The authors declare that there are no financial or personal relationships with other people or
+organizations that could inappropriately influence the work. There is no professional or other personal interest of any
+natureorkindinanyproduct,service,orcompanythatcouldbeconstruedasinfluencingthepositionpresentedin,or
+thereviewof,thismanuscript.
+AppendixATrainingandValidationCurves
+This appendix complements the experimental results presented inSection4.5. Figs.A1 and A2 show
+the training and validation curves of loss, F1 score, and IoU for the Bijie and Landslide4Sense datasets,
+respectively. These plots illustrate the convergence behavior and stability of the proposed model during
+optimization.
+FigureA1: Trainingandvalidationcurves(loss,F1score,andIoU)fortheBijiedataset
+
+--- PAGE 18 ---
+18 ComputMaterContin. 2026;86(3):8
+FigureA2: Trainingandvalidationcurves(loss,F1score,andIoU)fortheLandslide4Sensedataset
+AppendixBComputationalEfficiencyofPretrainedBackbones
+This appendix complements the ablation study inSection4.6 by comparing computational efficiency
+across different pretrained backbones. Metrics include floating-point operations (GFLOPs), trainable
+parameters(M),inferencespeed(framespersecond,FPS),andpeakGPUmemoryusage(MB).
+Table A1:Computationalefficiencyofpretrainedbackbones.Boldvaluesindicatethebestperformance
+Backbone GFLOPs ↓ Trainableparams(M) FPS ↑ Peakmemory(MB) ↓
+ResNet101 36.46 36.377 37.79 1474.67
+ResNet50 26.71 36.377 66.51 982.22
+MobileNetV3-Small 0.34 1.393 84.54 975.81
+EfficientNet-B4 4.19 1.238 40.34 303.62
+ViT-Base(Patch16-224) 195.48 39.101 22.27 1909.09
+DenseNet121 22.38 23.261 35.56 352.85
+Note:↑indicateshighervaluesarebetter(FPS),and ↓indicateslowervaluesarebetter(GFLOPsandPeak
+Memory).Boldnumbershighlightthemostefficientresultsacrosscorrespondingmetrics.
+References
+1. JiangP,MaZ,MeiG.Reviewarticle:deeplearningforpotentiallandslideidentification:data,models,applications,
+challenges,andopportunities.LandslsDebrisFlowsHazard.2025May.doi:10.5194/egusphere-2025-2158.
+2. OakO,NazreR,NaigaonkarS,SawantS,VaidyaH.AcomparativeanalysisofCNN-baseddeeplearningmodels
+for landslide detection. In: 2024 Asian Conference on Intelligent Technologies (ACOIT); 2024 Sep 6–7; Kolar,
+India:IEEE.p.1–6.doi:10.1109/ACOIT62457.2024.10939989.
+3. LiuX,PengY,LuZ,LiW,YuJ,GeD,etal.Feature-fusionsegmentationnetworkforlandslidedetectionusinghigh-
+resolutionremotesensingimagesanddigitalelevationmodeldata.IEEETransGeosciRemoteSens.2023;61:1–14.
+doi:10.1109/TGRS.2022.3233637.
+4. ChandraN,SawantS,VaidyaH.AnefficientU-Netmodelforimprovedlandslidedetectionfromsatelliteimages.
+PFGJPhotogrammRemoteSensGeoinfSci.2023Mar;91(1):13–28.doi:10.1007/s41064-023-00232-4.
+5. QinH,WangJ,MaoX,ZhaoZ,GaoX,LuW.AnimprovedfasterR-CNNmethodforlandslidedetectioninremote
+sensingimages.JGeovisSpatAnal.2024Jun;8(1):2.doi:10.1007/s41651-023-00163-z.
+6. Sreelakshmi S, Vinod Chandra SS, Shaji E. Landslide identification using machine learning techniques: review,
+motivation,andfutureprospects.EarthSciInform.2022Dec;15(4):2063–90.doi:10.1007/s12145-022-00889-2.
+
+--- PAGE 19 ---
+ComputMaterContin. 2026;86(3):8 19
+7. Hacıefendio ˘glu K, Varol N, To˘gan V, Bahadır Ü, Kartal ME. Automatic landslide detection and visualization
+by using deep ensemble learning method. Neural Comput Appl. 2024;36(18):10761–76. doi:10.1007/s00521-024-
+09638-6.
+8. Ghorbanzadeh O, Xu Y, Ghamisi P, Kopp M, Kreil D. Landslide4Sense: reference benchmark data and deep
+learning models for landslide detection. IEEE Trans Geosci Remote Sens. 2022;60:1–17. doi:10.1109/TGRS.2022.
+3215209.
+9. WuL,LiuR,JuN,ZhangA,GouJ,HeG,etal.LandslidemappingbasedonahybridCNN-transformernetwork
+and deep transfer learning using remote sensing images with topographic and spectral features. Int J Appl Earth
+ObsGeoinf.2024;126:103612.do i:10.1016/j.jag.2023.103612.
+10. Wang H, Liu J, Zeng S, Xiao K, Yang D, Yao G, et al. A novel landslide identification method for multi-scale and
+complexbackgroundregionbasedonmulti-modelfusion:YOLO +U-Net.Landslides.2024;21(4):901–17.doi:10.
+1007/s10346-023-02184-7.
+11. JinY,LiuX,HuangX.EMR-HRNet:amulti-scalefeaturefusionnetworkforlandslidesegmentationfromremote
+sensingimages.Sensors.2024;24(11):3677.doi:10.3390/s24113677.
+12. Hu W, Sun G, Zeng X, Tong B, Wang Z, Wu X, et al. Hierarchical cross attention achieves pixel precise landslide
+segmentationinsubmeteropticalimagery.SciRep.2025;15(1):21933.doi:10.1038/s41598-025-08695-8.
+13. Licata M, Buleo Tebar V, Seitone F, Fubelli G. The Open landslide project (OLP), a new inventory of shallow
+landslides for susceptibility models: the autumn 2019 extreme rainfall event in the langhe-monferrato region
+(NorthwesternItaly).Geosciences.2023;13(10):289.doi:10.3390/geosciences13100289.
+14. FerrarioMF.InventoryoflandslidestriggeredbyheavyrainfallintheEmilia-Romagnaregion(Italy)inMay2023
+[Dataset].Zenodo;2024Aug.doi:10.5281/zenodo.13234762.
+15. RanaK,MalikN,OzturkU.Landsifierv1.0:apythonlibrarytoestimatelikelytriggersofmappedlandslides.Nat
+HazardsEarthSystSci.2022;22(11):3751–64.doi:10.5194/nhess-22-3751-2022.
+16. Zhou Y, Peng Y, Ge D, Yu J, Xiang W. A multi-source data fusion-based semantic segmentation model for relic
+landslidedetection.arXiv:2308.01251.2025.doi:10.48550/arXiv.2308.01251.
+17 . W angX,W angX,ZhengY ,LiuZ,XiaW ,GuoH,etal.GDSNet:agateddual-streamconvolutionalneuralnetwork
+forautomaticrecognitionofcoseismiclandslides.IntJApplEarthObsGeoinf.2024;127:103677.doi:10.1016/j.jag.
+2024.103677.
+18. Ghorbanzadeh O, Xu Y, Zhao H, Wang J, Zhong Y, Zhao D, et al. The outcome of the 2022 Landslide4Sense
+competition: advanced landslide detection from multi-source satellite imagery. arXiv:2209.02556. 2022. doi:10.
+48550/arXiv.2209.02556.
+19. ¸Sener A, Ergen B. LandslideSegNet: an effective deep learning network for landslide segmentation using remote
+sensingimagery.EarthSciInform.2024;17(5):3963–77.doi:10.1007/s12145-024-01434-z.
+20. LuW,HuY,ShaoW,WangH,ZhangZ,WangM.AmultiscalefeaturefusionenhancedCNNwiththemultiscale
+channel attention mechanism for efficient landslide detection (MS2LandsNet) using medium-resolution remote
+sensingdata.IntJDigitEarth.2024;17(1):2300731.doi:10.1080/17538947.2023.2300731.
+21. Lv P, Ma L, Li Q, Du F. ShapeFormer: a shape-enhanced vision transformer model for optical remote sensing
+imagelandslidedetection.IEEEJSelTopApplEarthObsRemoteSens.2023;16:2681–9.doi:10.1109/JSTARS.2023.
+3253769.
+22. TanM,LeQV.EfficientNet:rethinkingmodelscalingforconvolutionalneuralnetworks.arXiv:1905.11946.2020.
+doi:10.48550/arXiv.1905.11946.
+23. ShiW,CaballeroJ,HuszárF,TotzJ,AitkenAP,BishopR,etal.Real-timesingleimageandvideosuper-resolution
+usinganefficientsub-pixelconvolutionalneuralnetwork.arXiv:1609.05158.2016DOI10.48550/arXiv.1609.05158.
+24. Arevalo J, Solorio T, Montes-y-Gómez M, González FA. Gated multimodal networks. Neural Comput Appl.
+2020;32(14):10209–28.doi:10.1007/s00521-019-04559-1.
+25. SalehiSSM,ErdogmusD,GholipourA.Tverskylossfunctionforimagesegmentationusing3Dfullyconvolutional
+deepnetworks.arXiv:1706.05721.2017.doi:10.48550/arXiv.1706.05721.
+26. LiR,W angX,H uangG,Y angW ,ZhangK,GuX,etal.Acomprehensivereviewondeepsupervision:theoriesand
+applications.arXiv:2207.02376.2022Jul.doi:10.48550/arXiv.2207.02376.
+
+--- PAGE 20 ---
+20 ComputMaterContin. 2026;86(3):8
+27. Xu Y, Ouyang C, Xu Q, Wang D, Zhao B, Luo Y. CAS landslide dataset: a large-scale and multisensor dataset for
+deeplearning-basedlandslidedetection.SciData.2024;11(1):12.doi:10.1038/s41597-023-02847-z.
+2 8 . F a n gC ,F a nX ,W a n gX ,N a v aL ,Z h o n gH ,D o n gX ,e ta l .Ag l o b a l l yd i s t r i b u t e dd a t a s e to fc o s e i s m i cl a n d s l i d e
+mappingviamulti-sourcehigh-resolutionremotesensingimages.EarthSystSciData.2024;16(10):4817–42.doi:10.
+5194/essd-16-4817-2024.
+29. Handwerger AL, Huang MH, Jones SY, Amatya P, Kerner HR, Kirschbaum DB. Generating landslide density
+heatmaps for rapid detection using open-access satellite radar data in Google Earth Engine. Nat Hazards Earth
+SystSci.2022;22:753–73.doi:10.5194/nhess-22-753-2022.
+30. Ji S, Yu D, Shen C, Li W, Xu Q. Landslide detection from an open satellite imagery and digital elevation
+modeldatasetusingattentionboostedconvolutionalneuralnetworks.Landslides.2020;17(6):1337–52.doi:10.1007/
+s10346-020-01353-2.
+31. Chaurasia A, Culurciello E. LinkNet: exploiting encoder representations for efficient semantic segmentation. In:
+2017IEEEVisualCommunicationsandImageProcessing(VCIP);2017Dec10–13;St.Petersburg,FL,USA:IEEE.
+p.1–4.doi:10.1109/VCIP.2017.8305148.
+32. DaudtRC,SauxBL,BoulchA.Fullyconvolutionalsiamesenetworksforchangedetection.arXiv:1810.08462.2018.
+doi:10.48550/arXiv.1810.08462.
+33. YangK,XiaGS,LiuZ,DuB,YangW,PelilloM,etal.Asymmetricsiamesenetworksforsemanticchangedetection
+inaerialimages.IEEETransGeosciRemoteSens.2022;60:1–18.doi:10.1109/TGRS.2021.3113912.
+3 4 . P h a mL ,L eC ,T a n gH ,T r u o n gK ,N g u y e nT ,L a m p e r tJ ,e ta l .R M A U - N E T :ar e s i d u a l - m u l t i h e a d - a t t e n t i o n
+U-Net architecture for landslide segmentation and detection from remote sensing images. arXiv:2507.11143. 2025
+doi:10.48550/arXiv.2507.11143.
+3 5 . LiG ,LiK ,Z h a n gG ,P a nK ,D i n gY ,W a n gZ ,e ta l .Al a n d s l i d ea r e ase g m e n t a t i o nm e t h odb a se do na ni m p r o v e d
+UNet.SciRep.2025Apr;15(1):11852.doi:10.1038/s41598-025-94039-5.
+36. Wang K, He D, Sun Q, Yi L, Yuan X, Wang Y. A novel network for semantic segmentation of landslide areas in
+remote sensing images with multi-branch and multi-scale fusion. Appl Soft Comput. 2024 Jun;158:111542. doi:10.
+1016/j.asoc.2024.111542.
+

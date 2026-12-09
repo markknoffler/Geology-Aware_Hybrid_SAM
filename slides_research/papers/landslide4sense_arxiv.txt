@@ -1,0 +1,1553 @@
+--- PAGE 1 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 1
+Landslide4Sense: Reference Benchmark Data and
+Deep Learning Models for Landslide Detection
+Omid Ghorbanzadeh, Yonghao Xu, Member, IEEE, Pedram Ghamisi, Senior Member, IEEE,
+Michael Kopp, and David Kreil
+Abstract—This study introduces Landslide4Sense, a reference
+benchmark for landslide detection from remote sensing. The
+repository features 3,799 image patches fusing optical layers from
+Sentinel-2 sensors with the digital elevation model and slope
+layer derived from ALOS PALSAR. The added topographical
+information facilitates an accurate detection of landslide borders,
+which recent researches have shown to be challenging using
+optical data alone. The extensive data set supports deep learning
+(DL) studies in landslide detection and the development and
+validation of methods for the systematic update of landslide
+inventories. The benchmark data set has been collected at four
+different times and geographical locations: Iburi (September
+2018), Kodagu (August 2018), Gorkha (April 2015), and Taiwan
+(August 2009). Each image pixel is labelled as belonging to a
+landslide or not, incorporating various sources and thorough
+manual annotation. We then evaluate the landslide detection
+performance of 11 state-of-the-art DL segmentation models: U-
+Net, ResU-Net, PSPNet, ContextNet, DeepLab-v2, DeepLab-v3+,
+FCN-8s, LinkNet, FRRN-A, FRRN-B, and SQNet. All models
+were trained from scratch on patches from one quarter of
+each study area and tested on independent patches from the
+other three quarters. Our experiments demonstrate that ResU-
+Net outperformed the other models for the landslide detection
+task. We make the multi-source landslide benchmark data
+(Landslide4Sense) and the tested DL models publicly available at
+https://www.iarai.ac.at/landslide4sense, establishing an important
+resource for remote sensing, computer vision, and machine
+learning communities in studies of image classiﬁcation in general
+and applications to landslide detection in particular.
+Index Terms—Landslide detection, remote sensing, deep learn-
+ing, multispectral imagery, natural hazard.
+I. I NTRODUCTION
+L
+ANDSLIDES are a natural hazard commonly found in
+mountainous terrain on all continents and posing a sig-
+niﬁcant concern in these regions [1]. Strong earthquakes, ex-
+ceptional meteorological events like intense rainfalls, volcanic
+activity, and anthropogenic activities such as constructing road
+networks that crossed the slopes are the primary landslide
+triggers, posing high risks to properties and society [2]. The
+ﬁrst two of these triggers are by far the leading causes
+of numerous small to large-sized destructive landslides over
+large areas [3], [4]. The frequency of this natural hazard is
+O. Ghorbanzadeh, Y . Xu, P. Ghamisi, M. Kopp, D. Kreil are with the Insti-
+tute of Advanced Research in Artiﬁcial Intelligence (IARAI), 1030 Vienna,
+Austria (email: omid.ghorbanzadeh@iarai.ac.at; yonghao.xu@iarai.ac.at; pe-
+dram.ghamisi@iarai.ac.at; michael.kopp@iarai.ac.at; david.kreil@iarai.ac.at).
+P. Ghamisi is also with the Helmholtz-Zentrum Dresden-Rossendorf,
+Helmholtz Institute Freiberg for Resource Technology, Freiberg 09599, Ger-
+many.
+Manuscript received in 2022. Corresponding authors: Yonghao Xu; Omid
+Ghorbanzadeh.
+increasing due to current climate changes, posing a signiﬁcant
+threat to sustainable development in mountainous areas [5].
+For example, the seismic shaking and aftershocks of an intense
+earthquake with a magnitude (Mw) of 6.56 that happened
+on September 6, 2018, exactly one day after the powerful
+Typhoon Jebi, triggered over 5600 landslides distributed in
+an area of 46.3 km 2 in Eastern Iburi, Hokkaido, Japan [6]. In
+a report from the Disaster Risk Reduction Ofﬁce of the United
+Nations, landslides and mass movements account for 5.4% of
+all climate-related disasters that have occurred worldwide over
+the past two decades. Of all the reported disasters from 1998
+to 2017, landslides and mass movements affected about ﬁve
+million people [7]. The considerable population size affected
+is mainly due to current rapid urbanization and population
+growth in landslide-prone regions [8]. Although most of the
+landslides that take place annually are categorized as small,
+these are the large ones that are multiplied by the consequences
+and are responsible for most of the damages and casualties
+[9]. Therefore, rapidly monitoring the spatial distribution and
+location of landslides and recording them in a centralized
+landslide inventory dataset is essential for estimating the
+damages they impose [10]. If collected promptly, this critical
+information about the ground surface of an affected area
+enables decision-makers to evaluate the impact of landslide
+consequences on human vulnerability criteria, including so-
+cioeconomic and environmental implications [11]. In addition
+to promptly evaluating the risk and disaster responses, the
+landslide inventory dataset is a fundamental prerequisite for
+advancing the understanding of this complex phenomenon.
+Although there is no standard for a landslide inventory dataset
+or archive [12], the best cases are those that are post-processed
+and organized based on deﬁnitions for example, those provided
+by Cruden and Varnes 1996 [13] related to categorization and
+distribution of activity. However, the primary data required are
+the landslide’s exact extent, shape, length, size, number, and
+border, which can be used to extract advanced information
+such as whether it is shallow or deep-seated and even its
+kinematic mechanisms. The other important condition of such
+a landslide inventory dataset is need to update the inventories
+multi-temporally to get precise information about landslide
+triggering period, lifetime, and velocity [1]. Since this phe-
+nomenon does not happen randomly, a landslide inventory can
+contribute to disaster preparedness and support early warning
+systems to warn government leaders and the population at
+risk [14], [15]. This can be done by using spatio-temporal
+variabilities from the landslide inventory dataset and related
+thematic environmental factors to model and map the geo-
+arXiv:2206.00515v3  [cs.CV]  20 Dec 2022
+
+--- PAGE 2 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 2
+graphic location and probability of future landslides based on
+the same conditions and triggers that caused previous land-
+slides [16]–[18]. Moreover, the resulting landslide probability
+maps determine how prone a landscape is to cause landslides,
+which is essential for landscape management and preventing
+land degradation dynamics and consequences [19].
+A landslide inventory dataset can be generated using differ-
+ent methods [12]. Although a ﬁeld survey is deemed one of
+the most reliable ways o create and update landslide inventory
+datasets, it is usually time-consuming and dangerous for large
+study areas and remote regions, respectively [20]. Also, man-
+ually deleting landslides through visual interpretation methods
+based on aerial imagery are time- and resource-intensive,
+requiring skilled experts for assembly and updating [10].
+Earth observation data and satellite imagery are considered
+the most available sources of the data for landslide detection,
+especially in large areas [21]. Although this geologic phe-
+nomenon leaves discernible appearances and signatures, land-
+slide detection from satellite imagery—and hence updating the
+inventory dataset—is a challenging task due to the low spec-
+tral heterogeneity between the existing surface features and
+landslides in the image; the diverse climate categories, geol-
+ogy, and geomorphology characteristics in different landslide-
+affected areas also present challenges. Moreover, since a
+landslide is usually the secondary disaster that takes place
+during or after a trigger phenomena, its characteristics are
+signiﬁcantly related to the trigger. Semi-automated landslide
+detection approaches have been developed based on machine
+learning models, some exploiting satellite imagery but mainly
+making use of images from commercial satellites or unmanned
+aerial vehicles [22]. These approaches consist of two main
+phases: using pixel or object-based methods to extract the
+landslide’s representative features, and then applying a super-
+vised machine learning model such as support vector machine
+(SVM) and random forest (RF) models to classify the features
+as landslide and non-landslide pixels or segments [23]. The
+object-based semi-automated landslide detection approaches
+usually outperformed the pixel-based ones [24]. Since the
+former method uses homogeneous image objects, it can take
+to account the textural and morphological characteristics of
+landslides in addition to merely the radiometric characteristics
+from every single pixel [25]. Also, including expert knowledge
+and user-deﬁned parameters for determining the optimum
+parameters, thresholds for landslide segments in object-based
+methods help to provide higher accuracy than pixel-based
+methods [26]. However, current object-based methods often
+address mainly the low-level features of individual objects,
+which limits their generalization potential, since there is also
+a need to include high-level features such as object topologies
+[27]. Additionally, although creating handcrafted high-level
+features using expert knowledge is transparent and ﬂexible
+compared to deep learning (DL) models, it is laborious, time-
+consuming, and subjective [28].
+The advent of the era of DL models like deep convolutional
+neural networks (DCNN) has provided unique opportunities
+for landslide detection from satellite imagery, mainly on a
+large scale [5], [29]. Thus far, these models have usually
+followed a standard supervised learning framework based on
+satellite imagery of landslide-affected areas from different
+geographical locations and corresponding labeled inventories
+for training and testing the models [4]. The main contributions
+of this paper are as follows:
+1) We examine the usage of freely accessible satellite
+data collected from four geographical regions across
+the globe that have been affected by landslides due to
+different trigger.
+2) We introduce a multi-source landslide benchmark
+dataset consisting of 3,799 image patches by fusing
+optical layers from Sentinel-2 with the DEM and slope
+layers derived from ALOS PALSAR.
+3) We evaluate the landslide detection performance of 11
+state-of-the-art DL segmentation models based on the
+provided benchmark data set.
+4) We provide a publicly available landslide benchmark and
+share our research ﬁndings to promote current and future
+advancements in machine learning and computer vision
+within this ﬁeld.
+The presented study is organized as follows. Section II brieﬂy
+reviews the current state-of-the-art DL models for landslide
+detection and surveys the applied satellite imagery. In Section
+III, we then describe our landslide benchmark data (Land-
+slide4Sense) and its division into the training and testing
+segments. We concisely introduce selected state-of-the-art DL
+segmentation models and implement them for the training
+segment of the Landslide4Sense benchmark data in Section
+IV . Finally, we use the testing segment to evaluate the mod-
+els’ generalization performance and discuss the segmentation
+results in Section V . Our conclusions are presented in Section
+VI.
+II. P RIOR WORK
+Annotated datasets have become increasingly important in
+the era of DL. There have been numerous datasets including
+different data types published over the last decade, each
+designed for a particular remote sensing application such as
+semantic segmentation (e.g., land cover classiﬁcation [30]),
+instance segmentation (e.g., Vehicle footprint extraction [31]),
+and object detection and localization (e.g., Airplane detection
+[32]). Therefore, the availability of such datasets to train
+and validate deep learning algorithms becomes a prerequisite
+for advanced research in remote sensing [33]. Depending on
+the purpose of the project, researchers may use RS imagery
+acquired from one source or a dataset compiled from RS
+imagery from multiple sources. Additionally, given the current
+volume and velocity of RS imagery, they differ signiﬁcantly
+in terms of some critical parameters such as spatial resolution,
+temporal resolution, price, and availability. To the best of the
+authors’ knowledge, there is not yet a multi-source dataset
+to provide globally distributed case study areas of landslide-
+experienced regions for landslide detection from freely avail-
+able RS imagery. In most cases, the landslide dataset develop-
+ment activities have been carried out on an event-by-event
+basis at the local level. A good example can be found in
+Nepal’s prepared wide range of landslide inventories following
+the Mw 7.8 (Gorkha) and Mw 7.3 (Dolakha) earthquakes on
+
+--- PAGE 3 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 3
+25 April 2015. The landslide inventories were made in two
+main formats, polygonal and point-based, and the number of
+landslides for the same affected area of 10,000 km 2 varied.
+In one of the most comprehensive studies, applying various
+methodologies including visual interpretation, [34] created an
+inventory of almost 25,000 landslides with a total area of
+87 km 2 from high-resolution satellite imagery (Worldview-2
+and -3 with spatial resolution of 20–50 cm) acquired mainly
+from 2 to 8 of May 2015. In another study, [35] generated
+three landslide inventory data sets for an area that includes
+four districts in the North of Kathmandu, Nepal’s capital.
+Individual polygons represent each landslide. Based on multi-
+temporal images consisting of Bing maps, Google Crisis maps,
+and Google Earth, as well as videos taken by helicopter, the
+ﬁrst data set reported landslides that occurred immediately
+following the earthquake and the aftershocks. More than
+15,500 landslide polygons covering a total area of over 90 km2
+were detected by [36] for the same event. Similar to [34], they
+also did visual image interpretation using VHR satellite images
+such as Cartosat-1 and 2, WorldView, Resourcesat-2, and the
+Pleiades with spatial resolutions ranging from 0.3 m to 5 m.
+The number of DL studies involving landslide detection based
+on satellite imagery has sky rocketed since 2019, and several
+DL networks and the leading CNN model [37] have been
+developed for landslide detection from a wide range of satellite
+imagery and remote sensing data. Here we summarize the
+common DL models and data that have been widely applied
+for landslide mapping. The studies in this ﬁeld were pioneered
+by Ghorbanzadeh et al. [20], and Ye et al. [38], who proposed
+different DL models architectures for mapping landslides from
+very high resolution (VHR) satellite imagery and hyperspectral
+images, respectively. In [20], two proposed CNN architectures
+and three machine learning models of SVM, RF, and artiﬁcial
+neural networks were trained from scratch using RapidEye
+VHR satellite imagery (5 m spatial resolution) and topographic
+factors like slope angle information. The trained models were
+then used for landslide detection in a part of Nepal that did not
+apply to the training phase. For the most part, the proposed
+CNNs outperformed the machine learning models. YOLOv5
+was applied by Wang et al. [39] for landslide detection
+based on high-resolution remote sensing images. They were
+able to improve its performance and increase its detection
+accuracy by 1.64% using an attention module. Yu et al. [40]
+introduced the Matrix SegNet for landslide mapping from
+satellite imageries with different spatial resolutions. The DL
+models of DenseNet and CNN have been compared by [41] for
+landslide inventory construction for their study area in Hubei
+Province, China. Their calculated Kappa coefﬁcient was 0.965
+for DenseNet, and 0.908 for the applied CNN model. They
+have proposed a landslide detection model of a contour-based
+semantic segmentation developed based on the pyramid scene
+parsing network (PSPNet), which was applied for the annual
+Landsat image acquired in Nepal. Their F1 score was 60%
+for Nepal’s national case landslide detection. A deep CNN
+model, named LanDCNN, was developed by Su et al. [42] for
+landslides segmentation in Lantau Island. The model employs
+VHR bitemporal RGB aerial images and a digital terrain model
+with a resolution of 0.5 m acquired by the GEO of Hong Kong.
+Applications of the fully convolutional network (FCN) [43]
+and U-Net [44] for landslide detection have been demonstrated
+by [45] and built upon by many studies using different
+variants of these models. For instance, the U-Net and ResU-
+Net models have been compared by Gao et al. [46] and
+Ghorbanzadeh et al. [5] for mapping landslides using Landsat-
+8 OLI and Sentinel-2 images, respectively. The latter study has
+performed 48 different scenarios to evaluate the generalization
+and transferability of these models for landslide detection in
+case studies in three different areas of Eastern Iburi, Shuzheng
+Valley, and Western Taitung County. They ﬁnd that ResU-Net
+showed higher generalization through the use of the training
+and testing data from areas with similar characteristics, but
+the U-Net model demonstrates slightly better transferability
+among different geographical regions. These models have been
+applied by Qi et al. [47] to attempt to detect the landslides
+triggered by heavy rainfall in Tianshui City, Gansu Province
+in July 2013. The resulting F1 scores for ResU-Net and U-
+Net were 0.89 and 0.8, respectively obtained by training and
+testing based on 3-bands of near-infrared, red, and green
+VHR GeoEye-1 images with a spatial resolution of 0.5 m.
+Yi & Zhang [48] proposed a network that could outperform
+both the ResU-Net and U-Net for landslide mapping from
+RapidEye images. Yokoya et al. [49] applied U-Net and
+LinkNet models for mapping of debris ﬂow using remote
+sensing optical imagery and topographic data. Lv et al. [50]
+and Ghorbanzadeh et al. [51] applied multi-temporal images
+from the pre- and post-event for landslide inventory mapping
+using a dual-path FCN and an object-based image analysis
+(OBIA)-ResU-Net model, respectively. A landslide detection
+deep network was designed by Zhang et al. [52] based on
+a two-stream U-Net with shared weights to discover the
+relevant deep features from bi-temporal images. Liu et al.
+[53] modiﬁed the standard U-Net to provide an automatic
+landslide identiﬁcation model implemented for images with
+0.14 m and 0.47 m spatial resolutions for testing and training
+processes, respectively. Soares et al. [54] evaluated the impact
+of data augmentation, adding elevation information, locations,
+and sizes of sample patches, on the performance of the U-
+Net model from landslide detection from RapidEye images.
+The impact of the topographical information of elevation,
+slope, aspect, and plan curvature on the overall performance
+of a multi-stream CNN-based landslide detection is assessed
+using the Dempster–Shafer model in [55]. Not only optical
+images but also synthetic aperture radar (SAR) data have been
+applied for landslide detection using DL models, employing
+totally different imaging geometries and content [56]. Nava
+et al. [57] applied SAR data derived from Sentinel-1 for
+training and testing a CNN model, rather than using Sentinel-
+2 images. However, Machielse et al. [58] applied DL models
+of U-Net and a Generative Adversarial Network (GAN) to
+map landslides from SAR data, and both models failed. They
+recommend considering a longer time for temporal averaging
+of SAR data in order to obtain acceptable outcomes, but
+this approach is impractical for emergency cases and timely
+landslide mapping. The use of SAR data is mainly applicable
+for cases in which there is no access to cloud-free images
+after the event, which is very common for rainfall-induced
+
+--- PAGE 4 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 4
+landslides. The DL model of GAN was also used by [59]
+in a Siamese neural network for landslide inventory mapping
+based on VHR images (0.5 m spatial resolution) acquired in
+the west of Lantau Island. Unmanned aerial vehicle (UA V)
+data was also the primary data source for landslide mapping
+using different DL models like CNNs [60], [61], and Mask R-
+CNN [62]. In [61], a quadcopter UA V (DJI Mavic 2 Pro) was
+used for image acquisition from two case study areas in the
+higher Himalayas, and they applied different CNN models for
+landslide detection in the UA V images. Their applied approach
+got the highest F1 score of 85% and a mean intersection-over-
+union (mIOU) of over 74% using sample patches with a size
+of 64 × 64 pixels.
+In summary, in the wake of recent progress in computer
+vision technologies, computational resources, and satellite
+imagery availability, DL models are taking off in landslide
+detection, as they have in other remote sensing ﬁelds. Our
+literature review also indicates that the application of DL
+models for landslide detection is one of the fastest-growing
+new approaches and is proving to be very successful in this
+ﬁeld. However, the application of DL models for landslide de-
+tection from remote sensing data raises some new challenges,
+such as these models’ transferability capabilities when con-
+fronting novel geographical areas with different landcover and
+morphological characteristics. To the best of our knowledge,
+most of the implemented and developed DL models have been
+evaluated in a local geographical region, typically covering
+a small area divided into training and testing areas using
+different ratios [5]. Therefore, the direct applicability of these
+models to a novel unexplored geographical region, mainly in
+emergency cases, is usually unclear [4], [46]. Also, DL models
+are adequately trained when an extensive training dataset with
+annotated landslides is used to learn effective models with
+several different parameters. The lack of publicly available
+datasets of this type is considered an obstacle that prevents
+the extensive use of DL models in landslide detection. Fur-
+thermore, the models have been created based on multimodal
+satellite imageries such as optical (multi- and hyperspectral)
+and SAR data. A trained DL model with data from a speciﬁc
+sensor is not usually practical for the others. Thus, there is no
+explicit norm to compare the generalization and transferability
+abilities of several DL models proposed for landslide detection
+during the past three years. In order to address such challenges
+and promote a new trend of promising research, we provide a
+landslide benchmark archive based on freely available satellite
+data collected from four diverse geographical regions; we then
+evaluate 11 fruitful DL models that were recently offered for
+computer vision tasks.
+III. D ATASET DESCRIPTION
+This study aims to devise a multi-source landslide bench-
+mark dataset that addresses the need to annotate data in order
+to train DL models for the landslide detection task. Although
+it is not clear how much data is required to get the best
+performance from supervised DL models, it has been proven
+that a small training dataset of labeled images results in poor
+classiﬁcation. Moreover, any big training dataset, even one
+including enormous quantities of labeled data, may not include
+all contingent situations [63]. Therefore, a DL model that is
+trained based on a dataset (no matter how large) may yield
+a limited performance when it encounters a novel case not
+observed during the training [64] or out-of-distribution input
+[65]. This matter is prevalent in the case of landslides, which
+usually exhibit a wide range of sizes, shapes, and geographical
+locations with different characteristics. Thus, we intentionally
+have selected landslide-experienced study areas from four
+different geographical regions to increase the volume as well
+as the variety in the Landslide4Sense benchmark data. In
+addition, the landslides in these study areas were initiated
+by various triggers, sometimes in combination, which can
+enhance the transferability capability of the DL models trained
+by this benchmark data to other regions. In this section we
+introduce a) our selected case study areas, b) the characteristics
+of Sentinel-2 and ALOS PALSAR sensors, c) the way of
+landslide inventory annotation, d) the statistics and shape of
+the dataset.
+A. Study Areas
+The exact geographic locations of the four different
+study areas are represented over a background of a global
+landslide susceptibility map generated by [66] (see Figure
+1). This map is generated by a heuristic fuzzy approach
+using ﬁve explanatory variables: slope degree (generated
+mainly from Shuttle Radar Topography Mission (SRTM)
+https://www2.jpl.nasa.gov/srtm/), forest loss (Landsat-based
+global map produced from 2000 to 2013 by [67]), geology
+(Geological Map of the World (GMW) [68]), road networks
+(OpenStreetMap (OSM) https://www.openstreetmap.org/), and
+faults (GMW).
+1) Iburi-Tobu Area of Hokkaido: The Iburi-Tobu area is
+located in the southern part of the second-largest island of
+Japan, named Hokkaido. This area was hit by an earthquake
+with a magnitude (Mw) of 6.6, a maximum intensity of 7,
+and a series of aftershocks on September 6, 2018. It caused
+many secondary geo-disasters like large-scale shallow-sliding
+landslides distributed over hilly regions, valley damming by
+landslides, and quake lakes formed in the streams [69]. Ex-
+tensive damages to public infrastructure was also reported,
+including destruction of roads, bridges, and power stations, cut
+power lines, and an increase of the turbidity in reservoir dams
+as more sediment ﬂowed into streams after the landslides [70].
+Over 5600 landslides occurred in the Iburi-Tobu region, due
+to an earthquake that occurred after three days of continuous
+rainfall due to typhoon Jebi, which accumulated close to 100
+mm precipitation [6]. A number of landslide inventories have
+been generated for the Iburi-Tobu region since the earthquake,
+for example by the Geographical Survey Institute (GSI) of
+Japan [71] and Zhang et al. [6], using VHR aerial images.
+2) Kodagu District of Karnataka: In August of the late
+monsoon season of 2018, exceptional rainfall occurred in most
+parts of India, including the Kodagu District of Karnataka, due
+to current changing precipitation patterns in this region. Over
+one month, the total rainfall of more than 1200 mm triggered
+severe landslides and ﬂash ﬂoods in this rural district. With this
+
+--- PAGE 5 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 5
+Landslide susceptibility 
+Very low
+Low
+Moderate 
+High
+Very high
+Kodagu District 
+of Karnataka
+Rasuwa District of Bagmati
+Western Taitung County
+Iburi
+-
+Tobu area 
+of Hokkaido
+Fig. 1. Representing the Geo-locations of the selected case study areas on a global landslide susceptibility map.
+Landslides
+Fig. 2. Iburi-Tobu area of Hokkaido.
+rainfall, several landslides occurred, many of them were debris
+ﬂows, claiming 16 lives and damaged around 200 villages
+[72]. In this study area, the dominant geomorphological setting
+consists of highly dissected and sloping structural hill ranges.
+The land cover of the Kodagu district is mainly occupied by
+rice and coffee agricultural ﬁelds through cultivated valleys
+and agroforestry crops such as cardamom and pepper in dense
+forests. However, over the past two decades this area has
+also become known for wide-scale land cover and land-use
+Landslides
+Fig. 3. Kodagu District of Karnataka.
+changes such as unplanned urbanizations, deforestation, and
+mining. Therefore, the disturbances of these anthropogenic
+criteria and the altered precipitation patterns have signiﬁcantly
+aggravated rainfall-triggered landslides in this region [73]. The
+whole or some parts of landslide-affected areas in this district
+have already been evaluated for landslide detection by different
+researchers. For example, Shahabi et al. [72] developed an
+unsupervised learning approach to detect landslides in the
+Kodagu district without using any inventory dataset.
+3) Rasuwa District of Bagmati: This study area is lo-
+cated in northern Kathmandu, Nepal, and is one of the most
+landslide-prone areas in the higher Himalayas. Most of the
+landslides in this region occurred in 2015 due to the Gorkha
+earthquake on April 25 and the Dolakha earthquake on May
+
+--- PAGE 6 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 6
+Landslides
+Fig. 4. Rasuwa District of Bagmati.
+12, with magnitudes of 7.8 and 7.3, respectively. These earth-
+quakes, which also struck some northern parts of India, caused
+widespread landslides and about 8622 deaths in Nepal and
+71 in India [74]. The landslides based on these two major
+earthquakes and their aftershocks were distributed mainly in
+the higher Himalayas, and our selected study area is one of
+the maximum affected areas. The study area is located in the
+Langtang National Park, with more than 31% of forest land
+cover and several villages. Orographic monsoon precipitation
+plays a vital role in the climate of northern Kathmandu, with
+its annual average rainfall of more than 690 mm. The inventory
+dataset for this study area is compiled GPS data from an
+extensive ﬁeld survey performed in the summer of 2018 and
+visual interpretation of some VHR images like RapidEye [75].
+4) Western Taitung County: The case study area of West-
+ern Taitung County in Taiwan Province, like most of the
+other areas in this province, is heavily exposed to landslides
+caused mainly by typhoons and earthquakes. The annual mean
+precipitation of this subtropical climate island is 2500 mm,
+which is mainly based on summer and winter monsoons;
+the rainiest place receives 6,700 mm [5], [76]. However,
+Typhoon Morakot, which occurred on August 7, 2009, brought
+over 2884 mm of precipitation to Western Taitung county
+and nearby Counties, mainly in southern areas, in only ﬁve
+days. Due to this intensive and concentrated precipitation,
+many serious landslides and ﬂoods occurred, causing severe
+damage to property and lives in this area. For instance, one
+of the enormous landslides covered the vilage of Hsiaolin,
+claiming about 400 lives. More than 50 people disappeared,
+and over 100 houses were destroyed entirely [76]. Shallow-
+Landslides
+Fig. 5. Western Taitung County.
+sliding landslides were the most frequent type of small land-
+slides, while the deep-seated ones were mainly the larger
+ones triggered by the typhoon. Some studies have evaluated
+supervised and unsupervised DL solutions for detecting the
+landslides triggered by this typhoon in some parts of Western
+Taitung County (see, for example, Ghorbanzadeh et al. [5]
+and Shahabi et al. [72]). Our landslide inventory dataset for
+this study area is compiled from previous studies and visual
+interpretation of Google Earth’s archive images from 2011 to
+2013.
+B. Sensor Characteristics
+During the past three decades, different multi-spectral EO
+satellites missions like Landsat 1–8 ∼ 1972, SPOT 1–7
+∼ 1986, and Ikonos 1999/2015 secured the required op-
+tical images for numerous remote sensing applications, such
+
+--- PAGE 7 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 7
+as climate change and land management [77]. Sentinel-2A,
+launched on 23 June 2015, is a European multi-spectral
+imaging mission that assures the continuity of image archives
+of the satellites mentioned above. Besides land monitoring
+and security services like global crop monitoring and land
+border surveillance, respectively, Sentinel-2 provides emer-
+gency management services for natural disasters such as ﬁres,
+ﬂoods, and landslides. The twin-satellite capability of this
+satellite produces a high global revisit time of 5 days and
+2–3 days at mid-latitudes if clouds do not cover the area.
+The images, acquired by multi-spectral instrument sensors,
+are provided in three different pixel spacings of 10, 20, and
+60 m, within 13 bands. The spectral range is from visible
+bands starting from ultra blue with a central wavelength
+(CW) of 443 nm to near-infrared, and the short-wave infrared
+electromagnet spectrum by CW of 2190 nm in the 13’s band
+[78]. The comprehensive spectral range, along with the high
+global revisit time, delivers the prime step in monitoring
+a wide range of remote sensing applications, and landslide
+detection in particular. Some free computing online platforms
+like Sentinel Hub (https://www.sentinel-hub.com) and Google
+Earth Engine (GEE) (https://earthengine.google.com) provide
+users with Sentinel-2 images. These platforms also make it
+possible to ﬁnd cloud-free images, deﬁne the area of interest,
+and select and visualize different bands for small to medium
+workloads (Gomes et al., 2020). The GEE cloud system is
+an extensive multi-petabyte repository of remote sensing and
+geospatial public data, which is used in this study for acquiring
+the cloud-free Sentinel-2 images from our selected case study
+areas and different time series.
+Advanced Land Observing Satellite (ALOS) was launched
+on January 24, 2006 by the JAXA. The acquired data is
+provided for different purposes such as land cover and forest
+monitoring, resource surveying, and hazard mapping, and
+uses three sensors. The phased array type L-band synthetic
+aperture radar (PALSAR) sensor supplies topographic data of
+DEM with a spatial resolution of 12.5 m. According to our
+literature review, the DEM and slope are the topographical
+information that is most widely applied for landslide mapping
+in combination with optical satellite imageries. Therefore,
+this study has generated the slope layer from the ALOS
+PALSAR (https://search.asf.alaska.edu). We have converted all
+considered optical and topographical layers to a 10 m pixel
+spacing.
+C. Landslide inventory annotation
+Developing an accurate landslide inventory dataset is the
+ﬁrst step to implementing supervised DL models, and will
+facilitate the training and testing phases. Different approaches
+have been applied for this task by researchers in this ﬁeld,
+such as an SVM [79], an OBIA framework [21], a data
+preprocessing workﬂow [80], and manual interpretation [4],
+[20], [45], [47], [60], [62]. Manual interpretation based on
+satellite imagery is the most common approach in similar
+studies. However, the inventory can be changed easily by the
+preferences of different landslide experts [81]. To avoid this
+issue, we followed a two-step workﬂow for landslide annota-
+tion from satellite imagery. We ﬁrst designed and applied an
+OBIA framework for landslide annotation, and then manually
+veriﬁed and corrected the resulting landslide polygons one by
+one for all study areas. Our ﬁrst step in OBIA is to calculate
+some relevant image difference indices based on pre- and post-
+landslide images for each study area. The resulting indices and
+post-landslide images were then used for image segmentation
+using the multiresolution segmentation method. The landslide
+bodies were extracted using a rule-based image classiﬁcation
+to compute different thresholds for each study area. A similar
+OBIA framework has been done by [51] for landslide detection
+from bio-temporal images. In the manual interpretation step,
+other data sources available for each study area, such as
+Google Earth images and the landslide inventory geodatabase
+generated by [6] were then used to visually correct landslide
+polygons. Thus, our annotations refer to the polygons showing
+the exact location and boundaries of landslides and lack any
+other information, such as forming material, landslide type, or
+the volume of mass movement.
+D. Benchmark Dataset Statistics and Shape
+The main goal of this paper is to provide a large, diverse
+dataset of annotated landslide images that can be used as a
+benchmark dataset to train ML and DL models for the land-
+slide detection task. As we looked for freely available satel-
+lite imagery, we selected Sentinel-2 as the satellite imagery
+sharing platform with the greatest worldwide availability and
+ﬁnest spatial resolution. To build a multi-source benchmark
+dataset, we collect not only optical Sentinel-2 imagery but
+also the necessary topographical information from the digital
+elevation model (DEM) and slope layer derived from ALOS
+PALSAR. In doing so, some challenging issues, including
+different spatial resolutions, and range of pixel values, are
+investigated. As a result, the pixel spacing of the topographical
+layers of DEM and slope are converted to 10 m, similar to
+that used for all of the Sentinel-2 bands. Thus, we could
+include different case study areas from different geographical
+regions in the world with a diversity of landslide triggers,
+topography, and land cover, which is more challenging than
+working on one landslide-affected case study area. In total,
+3799 annotated patches are provided without considering any
+overlap. We use 959 patches to train selected state-of-the-art
+DL segmentation models, while the remaining 2840 patches
+are used for evaluation in the experiments. The training patches
+are the ﬁrst quarter generated patches from each case study
+area. Each image patch is a composite of 14 bands that include:
+multi-spectral data from Sentinel-2 (band 1 to band 12) as
+well as slope and DEM data from ALOS PALSAR (bands 13
+and 14). As already mentioned, all bands in the dataset are
+resized to the resolution of 10 meters per pixel. The image
+patches have the size of 128 × 128 pixels and are labeled
+pixel-wise. Ten sample patches are selected from different
+study areas to represent these 14 bands and the corresponding
+label in Figure 6. The landslide/non-landslide split of the mean
+pixel value intensity for each band can be found in Figure 7,
+which exhibits the distribution of training and testing sets of
+each single study area and all together for the whole dataset.
+The blue and green bars represent the pixel value intensity
+
+--- PAGE 8 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 8
+Ground TruthBand 14Band 13Band 12Band 11Band 10Band 9Band 8Band 7Band 6Band 5Band 4Band 3Band 2Band 1
+Fig. 6. Illustration of each single layer in the 128 × 128 window size patches of the collected landslide dataset. Bands 1-12 belong to the multi-spectral data
+from Sentinel-2 and bands 13-14 are slope and DEM data from ALOS PALSAR. The patches in the last column are corresponding labels and red polygons
+referring to the landslide category.
+of the landslide category in the training and test samples,
+respectively, and the red and pink bars denote those of the non-
+landslide category. A landslide often removes the surface land
+cover and vegetation along the mass movement path and leaves
+speciﬁc signatures. The affected areas are mostly brighter than
+the non-landslide background areas as a result of the loss
+of surface ground and vegetation and the exposed sliding
+surface that contains the fresh soil and rock from beneath
+[82]. The mean pixel value of the landslide category in both
+training and testing sets is higher than that of the non-landslide
+category in almost all bands. Thus, the landslide features show
+higher intensity compared to that of non-landslide background
+areas. This difference varies for different bands; the highest
+difference appears in band 4 and band 5. Sentinel-2 sensors
+contain three bands in the “red edge” wavelength range–band
+5, band 6, and band 7–which are important for vegetation-
+related studies and agriculture applications. Figure 7 shows
+that the ﬁrst red edge band of band 5 has a higher difference
+between the considered categories than band 6 and band 7.
+Moreover, the short-wave infrared wavelength from 1375 nm
+to 2190 nm (band 10, band 11, and band 12) represents a high
+mean pixel value for both categories with a high difference in
+band 12, which is more obvious in the Rasuwa District of
+Bagmati. Therefore, visible and near-infrared bands (band 6,
+band 7, and band 8) illustrate the lowest difference between
+landslide and non-landslide; these features share almost the
+same mean pixel values. As mentioned above, band 13 and
+band 14 refer to the slope and elevation data. We have
+covered a large breadth of diversity in elevation data in
+Landslide4Sense, which is apparent in the differences among
+the different study areas and the Iburi-Tobu area of Hokkaido
+and Western Taitung County in particular. This diversity is
+also noticeable in the differences between the elevations of
+landslides incurring in various study areas. In the case of
+the Kodagu District of Karnataka, there is no huge difference
+between the elevation of landslide and non-landslide features.
+While in the Rasuwa District of Bagmati landslides usually
+happen in lower areas along the rivers. More information about
+the topography of each study area can be found in section A.
+Study areas. The way of splitting the areas for training and
+testing datasets also has increased the difference between the
+elevation data in these datasets and this matter is evident in the
+case of Western Taitung County. The diversity of the prepared
+landslide benchmark dataset is not limited to criteria like
+triggers, geographic location, and topographic characteristics,
+but also the shape, size, distribution, and frequency of the
+
+--- PAGE 9 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 9
+Band 1 Band 2 Band 3 Band 4 Band 5 Band 6 Band 7 Band 8 Band 9 Band 10 Band 11 Band 12 Band 13 Band 14
+0
+1
+2
+3
+4Intensity
+the landslide category on the training set
+the landslide category on the test set
+the non-landslide category on the training set
+the non-landslide category on the test set
+(a) Iburi-Tobu area of Hokkaido
+Band 1 Band 2 Band 3 Band 4 Band 5 Band 6 Band 7 Band 8 Band 9 Band 10 Band 11 Band 12 Band 13 Band 14
+0
+1
+2
+3
+4Intensity
+the landslide category on the training set
+the landslide category on the test set
+the non-landslide category on the training set
+the non-landslide category on the test set
+(b) Kodagu District of Karnataka
+Band 1 Band 2 Band 3 Band 4 Band 5 Band 6 Band 7 Band 8 Band 9 Band 10 Band 11 Band 12 Band 13 Band 14
+0
+1
+2
+3
+4
+5
+6Intensity
+the landslide category on the training set
+the landslide category on the test set
+the non-landslide category on the training set
+the non-landslide category on the test set
+(c) Rasuwa District of Bagmati
+Band 1 Band 2 Band 3 Band 4 Band 5 Band 6 Band 7 Band 8 Band 9 Band 10 Band 11 Band 12 Band 13 Band 14
+0
+1
+2
+3Intensity
+the landslide category on the training set
+the landslide category on the test set
+the non-landslide category on the training set
+the non-landslide category on the test set
+(d) Western Taitung County
+Band 1 Band 2 Band 3 Band 4 Band 5 Band 6 Band 7 Band 8 Band 9 Band 10 Band 11 Band 12 Band 13 Band 14
+0
+1
+2
+3Intensity
+the landslide category on the training set
+the landslide category on the test set
+the non-landslide category on the training set
+the non-landslide category on the test set
+(e) All study areas
+Fig. 7. The mean value of each band for the landslide samples and the non-landslide samples in each study area and all study areas. (a) Iburi-Tobu. (b)
+Kodagu. (c) Rasuwa. (d) Taitung. (e) All study areas.
+landslides appearing in each study area (see study areas in
+Section A). Figure 8 shows the ratio of the landslide category
+to the non-landslide one. As mentioned above, one-quarter of
+each study area is dedicated to the training dataset and three-
+quarters is preserved for testing the models. Thus, Figure 8
+also illustrates the ratio for both the training and the testing
+sets. Iburi-Tobu area of Hokkaido has the highest landslide to
+non-landslide ratio and close to 5.5% of the training section
+of this study area is covered by landslides, which is apparent
+from Figure 2. In contrast, only a very small amount (0.01%)
+of the training section of the Kodagu District of Karnataka
+is placed in the landslide category. This situation is almost
+the same in the test set: the Iburi-Tobu area of Hokkaido and
+Kodagu District of Karnataka have the highest and the lowest
+number of landslide areas, respectively. We purposely split the
+training and testing sets into one-quarter and three-quarters to
+make the task more challenging. However, using other splitting
+techniques such as random selection or using k-fold cross
+validation would increase the similarity among training and
+test sets and make the procedure safer. Meanwhile, we expect
+the whole dataset (both training and test sets) to be applied to
+training the desired models for novel purposes with or without
+using a local labeled training set. The landslide category is
+represented by red shading and the non-landslide category is
+shown by blue color in Figure 8.
+IV. M ETHODOLOGY
+Recent advances in computer vision and machine learning
+have facilitated rapid progress in the landslide detection task.
+To provide a preliminary analysis of how advanced deep
+learning methods can be applied to the benchmark dataset
+collected in this study, we choose ten representative deep
+learning methods for experimentation. In this section, we
+will brieﬂy introduce each of these advanced deep learning
+approaches.
+A. FCN-8s
+FCN-8s is the ﬁrst fully convolutional network (FCN)
+designed for the semantic segmentation task [83]. The key idea
+
+--- PAGE 10 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 10
+5.41%
+94.59%
+Iburi-Tobu
+0.01%99.99%
+Kodagu
+0.98%99.02%
+Rasuwa
+1.91%98.09%
+Taitung
+1.78%98.22%
+All study areas
+the landslide category
+the non-landslide category
+(a) Training set
+4.06%95.94%
+Iburi-Tobu
+0.80%99.20%
+Kodagu
+0.76%99.24%
+Rasuwa
+2.77%97.23%
+Taitung
+2.50%97.50%
+All study areas
+the landslide category
+the non-landslide category
+(b) Test set
+Fig. 8. The ratio of the landslide samples to the non-landslide samples for each study area and the average for all study areas. (a) Training set. (b) Test set.
+is to create a convolutional network, which is able to receive
+an input image of an arbitrary size and produce pixel-to-pixel
+predictions. To balance the learning between shallow and deep
+features and produce more accurate and detailed segmentation
+results, FCN-8s proposes a skip architecture that combines
+coarse and ﬁne layers of semantic information.
+B. PSPNet
+The pyramid scene parsing network (PSPNet) aims to
+address the issue of scene parsing with unrestricted open
+vocabulary and variety of scenes [84]. Using the pyramid
+pooling technique, PSPNet aims at learning global context
+information using a regional aggregation method. With this
+technique, PSPNet can fuse features under four different
+pyramid scales, achieving the purpose of multi-scale feature
+learning.
+C. ContextNet
+The ContextNet can produce competitive semantic segmen-
+tation in real-time with low memory usage using factorized
+convolution, network compression, and pyramid representation
+[85]. The main idea of ContextNet is to combine a deep
+network at the low resolution that obtains relevant context
+effectively with a shallow network at high resolution that
+focuses on semantic details. In this way, ContextNet can
+perceive context at low resolution and reﬁne it for high-
+resolution results.
+D. DeepLab-v2
+DeepLab-v2 is a powerful model for semantic segmentation
+[86]. The main components of this method include atrous
+convolution, the atrous spatial pyramid pooling (ASPP) mod-
+ule, and a fully connected conditional random ﬁeld (CRF).
+With the help of atrous convolution, DeepLab-v2 has a special
+ability to reduce the number of parameters and computation
+required while extending the ﬁeld of view of ﬁlters. Then, the
+ASPP module probes the convolutional layer with ﬁlters at
+different sampling rates, thus capturing multi-scale features.
+Finally, the fully connected CRF is adopted to further reﬁne
+the segmentation performance.
+E. DeepLab-v3+
+To capture sharper object boundaries, the DeepLab-v3+
+model [87] adopts a novel encoder-decoder with atrous sepa-
+rable convolution. Speciﬁcally, With the encoder module, the
+feature maps are reduced in size and high-level semantic infor-
+mation is captured, while the decoder module eventually ﬁlls
+in the spatial information. Additionally, depth-wise separable
+convolution is applied to increase computational efﬁciency.
+F . LinkNet
+LinkNet is an efﬁcient semantic segmentation model de-
+signed for real-time visual scene understanding [88]. The
+main idea of LinkNet is to directly bypass spatial information
+from the encoder to the corresponding level of the decoder to
+improve the interpretation accuracy while decreasing the pro-
+cessing time. With the proposed bypassing technique, LinkNet
+can effectively maintain the object boundaries in the image
+without additional training parameters.
+G. FRRN
+Full-resolution residual network (FRRN) is a novel ResNet-
+like method for semantic segmentation [89]. The main idea
+of FRRN is deﬁned by the purpose of combining multi-
+scale context with pixel-level information by a two-stream
+architecture. Speciﬁcally, the ﬁrst stream aims to learn precise
+boundary information at the full image resolution, while the
+second stream consists of a series of pooling layers to extract
+high-level semantic features for recognition. In the prediction
+phase, these two streams are fused at the full image resolution
+by residual learning.
+
+--- PAGE 11 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 11
+H. SQNet
+SQNet is a light-weighted semantic segmentation archi-
+tecture for autonomous driving with high efﬁciency [90].
+The main components of SQNet include the ELU activation
+functions, a SqueezeNet-like encoder, parallel dilated convolu-
+tions, and a decoder with SharpMask-like reﬁnement modules.
+Speciﬁcally, the parallel dilated convolution layer combines
+the feature maps at different receptive ﬁeld sizes by applying
+four dilated convolutions with distinct dilation factors. In this
+way, SQNet can achieve multi-scale feature learning with
+relatively light-weighted parameters.
+I. U-Net
+U-Net is an FCN that was initially designed by Ronneberger
+et al. [91] for biomedical image segmentation and now is more
+commonly used for a wide range of remote sensing image
+classiﬁcation and object detection tasks such as landslide
+detection. The U-Net architecture contains an encoder and a
+decoder path. The former is a contracting path similar to the
+typical architecture of a CNN and responsible for capturing
+low-level representations. In contrast, the second half of the
+architecture is an expanding path for capturing high-level
+representations. Like other FCNs, the U-Net architecture is
+strengthened by skip connections among the encoder and de-
+coder paths to ﬁne-grained aggregate details from the encoder
+path to the corresponding layers in the decoder path.
+J. ResU-Net
+The ResU-Net combines Residual Networks (ResNets) [92]
+and U-Net. This variant of the U-Net features structures based
+on residual learning blocks that are replaced with the plain
+convolution layers [93]. The skip connection in these blocks
+does not add any other parameter to the next layer except the
+output obtained from the previous one. The purpose of this
+combination is to enhance learning capabilities, which can also
+prevent gradient vanishing. The ResU-Net has garnered much
+interest in remote sensing communities for landslide detection
+from satellite imagery [5], [47].
+V. E XPERIMENTS
+A. Experimental Design
+The experiments of this study were carried out in the context
+of introducing the Landslide4Sense benchmark dataset for
+landslide detection by comparing the performance of the state-
+of-the-art DL segmentation models. To achieve this multi-
+source dataset, we stacked optical data of 12 bands from
+Sentinel-2 and also the topographic data of two layers of
+slope and DEM from the ALOS PALSAR into one volume
+in order to create image patches. To this end, all bands are
+resized to the resolution of 10 meters per pixel, and a dataset
+Comprising 14 bands is prepared. In the experiments, all these
+14 bands were used for training the DL models as well as for
+the evaluation procedure. We trained 11 DL models on the
+training set and tested them all based on the hold out sample
+patches. Unlike previous studies [4], [5] we did not perform
+any transferability evaluation, as here we intend to introduce
+TABLE I
+QUANTITATIVE RESULTS OF DIFFERENT DEEP NEURAL NETWORKS FOR
+THE LANDSLIDE DETECTION (%).
+Recall Precision F1
+PSPNet [84] 52.03 61.55 56.39
+ContextNet [85] 49.29 70.77 58.11
+DeepLab-v2 [86] 63.68 60.8 62.21
+DeepLab-v3+ [87] 62.11 69.91 65.78
+FCN-8s [83] 63.05 68.66 65.73
+LinkNet [88] 67.02 66.76 66.89
+FRRN-A [89] 64.4 76.57 69.96
+FRRN-B [89] 76.16 64.93 70.1
+SQNet [90] 66.69 74.2 70.24
+U-Net [91] 62.17 79.91 69.94
+ResU-Net [93] 67.71 76.08 71.65
+Landslide4Sense benchmark dataset for training the state-of-
+the-art DL segmentation models. Therefore, we trained the DL
+models on a combined labeled training set of study areas from
+four different geographical regions. In general, the applied DL
+models were able to learn the features expected to discriminate
+landslides from the surrounding areas in the test areas. The
+Adam optimizer by considering a learning rate of 1e − 3 and
+a batch size of 32 was used for all of the applied models
+to compare them fairly. We applied training from scratch for
+all models with 5000 iterations. All experiments in this study
+were conducted on a cluster with four NVIDIA Tesla V100
+GPUs. The results of the landslide detection performance of
+the applied DL models were provided in terms of the three
+most standard accuracy assessment metrics: a) precision, b)
+recall, and c) F1-score, all of which have been used in several
+landslide detection studies.
+B. Experimental Results
+Quantitative results of landslide detection by the applied
+DL models are reported in Table I. As can be seen, ResU-
+Net accomplishes the best performance, with an F1-score of
+71.65%, in the landslide detection tasks followed by the SQNet
+and its F1-score of 70.24%, which marginally surpasses the
+third-best model, FRRN-B, by 0.14 percentage points. For the
+accuracy assessment metric of the precision, U-Net shows a
+stupendously superior performance with precision of almost
+80%, which is more than 3 percentage points greater than the
+second-highest precision, obtained by the FRRN-A. Precision
+in terms of recall is not as good as for precision and the
+resulting recall values from most of the models are noticeably
+lower than those of precision. This difference means that
+although the pixels detected as landslides can be reliable with
+high conﬁdence, the models were not able to identify many
+other labeled landslide pixels. The highest difference can be
+seen in the case of ContextNet, with its precision and recall
+values of 70.77% and 49.29%, respectively. Note that many
+DL methods tend to yield good performance on only one of
+these two metrics while sacriﬁcing the accuracy of the other
+metric. Take the FRRN-A model for example. While it obtains
+a precision of 76.57%, its recall is only 64.40%, leading to an
+F1 score of only 69.96%. By contrast, ResU-Net can achieve
+relatively more balanced results on both recall and precision
+metrics, leading to the highest F1 score. Thus, comparing the
+
+--- PAGE 12 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 12
+Fig. 9. Spider plots representing the performance of the applied DL models. The precision and recall scores are plotted on the X-axis (left and right angle
+of three angles), and the F1 scores is plotted on the Y-axis (top angle). The blue box explains the typical scenarios.
+precision and recall values can tell us more about whether the
+model has an excessive or a conservative prediction. Figure 9
+visualizes these results for all applied DL models. The pink
+triangles in this Figure represent each model’s values for the
+applied accuracy assessment metrics. We further visualize the
+prediction of all models based on some randomly selected
+landslides including patches from the whole test set in Figure
+10. The labels (true positives), landslide pixels that models
+are not able to detect (false negative), and non-landslide pixels
+that are detected as landslides incorrectly (false positive) by
+the models are shown in red, green, and blue, respectively. It
+can be observed from Figure 10 that making a good balance
+between the precision and recall is very difﬁcult for most of
+the DL methods used in this study. Take the landslide detection
+maps of DeepLab-v3+ as an example. Although DeepLab-
+v3+ can detect most landslide regions well, it tends to yield
+a high false-alarm rate, and many non-landslide pixels are
+misclassiﬁed as the landslide category (colored in blue). By
+contrast, ResU-Net can well suppress false positive predic-
+tions while preserving a high accuracy in detecting landslide
+regions. It can be observed from the 12th row in Figure 10
+that there are relatively fewer pixels colored in green or blue
+than in detection maps of other methods. This phenomenon
+also demonstrates that ResU-Net can better balance precision
+and recall, achieving the best detection performance on the
+Landslide4Sense dataset.
+C. Comparison with Related Work
+Since the Sentinel-2 data that is used in Landslide4Sense is
+available for free, it ensures easy adaptability and facilitates
+automation of any trained model based on this dataset for
+landslide detection during cloud-free days in novel regions
+without being dependent on high-resolution and VHR data
+like UA V and commercial satellite imagery. However, to date
+a limited number of studies using Sentinel-2 data for landslide
+detection have been conducted due to its medium spatial reso-
+lution, which is considered one of the main factors in reducing
+the detection performance [4]. Therefore, detecting landslides
+from Sentinel-2 data is more challenging than doing so with
+high-resolution satellite imagery like Rapid-eye [54]. Prakash
+et al. [94] used Sentinel-2 images along with a high-resolution
+Lidar DEM for landslide detection in a heavily forested area
+
+--- PAGE 13 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 13
+RGB image
+PSPNet
+ContextNet
+DeepLab-v2
+DeepLab-v3+
+FCN-8s
+LinkNet
+FRRN-A
+FRRN-B
+SQNet
+U-Net
+ResU-Net
+Ground Truth
+True 
+Positive False Negat
+ive False Pos
+itiveLegend for the confusion matrix maps:
+Fig. 10. The landslide detection maps obtained by different deep learning methods.
+
+--- PAGE 14 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 14
+in Douglas County, Oregon, USA. Semi-automated pixel and
+object-based methods were compared with a modiﬁed U-Net
+and the resulting highest F1-score values were 51.3%, 54.6%,
+and 56.2%. Their applied DL method obtained a higher F1
+score than the conventional methods, which is close to our
+lowest classiﬁcation result of almost 56.4 % obtained by
+PSPNet. A comprehensive transferability evaluation of two
+FCN models (U-Net and ResU-Net) has been done in [5] for
+landslide detection using Sentinel-2 data. In this study, the
+effectiveness of the applied models was compared based on
+different training and test sets selected from three different
+geographical areas. The highest F1-score value of 73.32%
+was achieved by ResU-Net, which was trained and tested
+on two separate datasets. This model also has obtained the
+highest F1-score value among the 11 trained DL models in
+our study. However, the overall mean of the F1-score values
+for all performed scenarios ranges from 56.6% to 70% and
+from 61.36% to 71.2% for U-Net and ResU-Net, respectively.
+The higher mean F1-score values of the ResU-Net over those
+of the U-Net in this work also conﬁrm our resulting F1-score
+values based on these two models.
+VI. D ISCUSSION AND CONCLUSIONS
+We here introduced the novel reference benchmark Land-
+slide4Sense, featuring 3,799 Sentinel-2 and ALOS PALSAR
+image patches from various geographical regions worldwide.
+Eleven state-of-the-art DL segmentation models were used to
+demonstrate the benchmark for landslide detection: PSPNet,
+ContextNet, DeepLab-v2, DeepLab-v3+, FCN-8s, LinkNet,
+FRRN-A, FRRN-B, SQNet, U-Net, and ResU-Net. To better
+understand the information extracted by the deep learning
+models in their different layers, we further visualized the
+convolutional features in Figure 11, exploring the feature maps
+of PSPNet as an example. This nicely showed how in the
+shallow layer the ﬁrst residual block extracted features with
+more detailed spatial information about potential landslide
+areas, especially in the boundary regions. By contrast, the
+features from deeper layers like the third residual block seem
+to be more abstract. The detailed boundary of the landslide
+regions can hardly be maintained as the spatial size of the
+feature maps decreases signiﬁcantly in the deeper layers. This
+phenomenon also demonstrates the importance of combining
+both shallow and deep features when addressing the landslide
+detection task. The quantitative results in this study also
+verify this ﬁnding. For example, both U-Net and ResU-Net
+show superior landslide detection results compared to other
+state-of-the-art methods owing to the well-designed ‘U-shape’
+architecture, which helps to balance the information of both
+shallow layers and deep layers.
+Deep Learning models have become ubiquitous in remote
+sensing image segmentation and classiﬁcation tasks like land-
+slide detection. However, DL models need much training
+data, and the lack of publicly available labeled data and
+annotated images is usually a big barrier to using these models.
+Increasing the availability of annotated landslide images is
+thus fundamental to obtaining acceptable results from DL
+models in landslide detection. We here provide a unique
+(a)                (b) (c)                (d)
+Fig. 11. Visualization maps of the convolutional features at different layers.
+We here explore the PSPNet as an example. (a) RGB image. (b) Features of
+the ﬁrst residual block. (c) Features of the second residual block. (d) Features
+of the third residual block.
+benchmark dataset that can continuously be expanded and
+updated, opening new avenues for research in the landslide
+community. The landslide benchmark dataset represents a
+signiﬁcant advancement for the use of DL models in landslide
+detection. It supplies a promising data source to support
+research studies in the ﬁeld of landslide detection and hazard
+assessment. The landslide benchmark dataset is suitable for
+1) training DL models and using them for novel unexplored
+geographical regions in emergency cases (transfer learning);
+2) easy extension to larger scales by continuous addition
+of a wide range of image patches from landslide affected
+areas, incorporating further data from the publicly available
+Sentinel-2 and ALOS PALSAR images; and 3) providing an
+explicit norm to compare the generalization abilities of new
+DL models proposed for remote sensing image segmentation
+
+--- PAGE 15 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 15
+and classiﬁcation, including unsupervised, self-supervised, and
+semi-supervised methods for landslide detection.
+It must be emphasized that since we provide single-shot
+landslide images, Landslide4Sense has limitations for change
+detection applications that require multi-temporal images to
+accurately annotate changes that happened on the ground
+surface, such as landslides. Adding additional information to
+the data set, such as forming material in input data and the
+type of landslide in labels, may result in slightly different
+predictions. We would also point out that ﬁnding cloud-free
+Sentinel-2 images forced us to acquire images from times
+different to the exact time of a landslide event. In addition,
+data collectors need to provide clear guidance for users about
+the domain where the trained models based on the dataset
+are expected to lead to effective detection results. Therefore,
+as a ﬁnal point, we emphasize that although our selected
+regions affected by landslides differ in various aspects such
+as topography, triggers, and landslide shape and size, most
+of them have high vegetation coverage, which is the main
+reason for the often-limited model transferability to novel
+areas without vegetation land cover. Then, the transferability of
+models trained on this dataset alone remains a big challenge
+for novel regions that are less vegetated. This however, as
+mentioned above, is mitigated by the fact that the provided
+dataset lends itself to extension using additional examples from
+freely available Sentinel-2 images acquired for new landslide
+events.
+ACKNOWLEDGMENT
+The authors would like to thank the Institute of Advanced
+Research in Artiﬁcial Intelligence (IARAI) for its support.
+REFERENCES
+[1] F. Guzzetti, P. Reichenbach, F. Ardizzone, M. Cardinali, and M. Galli,
+“Estimating the quality of landslide susceptibility models,”Geomorphol-
+ogy, vol. 81, no. 1-2, pp. 166–184, 2006.
+[2] P. Lima, S. Steger, T. Glade, N. Tilch, L. Schwarz, and A. Kociu,
+“Landslide susceptibility mapping at national scale: a ﬁrst attempt for
+Austria,” in Workshop on World Landslide Forum. Springer, 2017, pp.
+943–951.
+[3] B. Azmoon, A. Biniyaz, Z. Liu, and Y . Sun, “Image-Data-Driven Slope
+Stability Analysis for Preventing Landslides Using Deep Learning,”
+IEEE Access, vol. 9, pp. 150 623–150 636, 2021.
+[4] N. Prakash, A. Manconi, and S. Loew, “A new strategy to map landslides
+with a generalized convolutional neural network,” Scientiﬁc Reports ,
+vol. 11, no. 1, pp. 1–15, 2021.
+[5] O. Ghorbanzadeh, A. Crivellari, P. Ghamisi, H. Shahabi, and
+T. Blaschke, “A comprehensive transferability evaluation of U-Net and
+ResU-Net for landslide detection from Sentinel-2 data (case study areas
+from Taiwan, China, and Japan),” Scientiﬁc Reports, vol. 11, no. 1, pp.
+1–20, 2021.
+[6] S. Zhang, R. Li, F. Wang, and A. Iio, “Characteristics of landslides
+triggered by the 2018 Hokkaido Eastern Iburi earthquake, Northern
+Japan,” Landslides, vol. 16, no. 9, pp. 1691–1708, 2019.
+[7] P. Wallemacq and R. House, “Economic Losses, Poverty & Disasters:
+1998–2017,” CRED, UNISDR, Geneva, Switzerland , p. 31, 2018.
+[8] F. Guzzetti, S. L. Gariano, S. Peruccacci, M. T. Brunetti, and
+M. Melillo, “Rainfall and landslide initiation,” Rainfall, pp. 427–450,
+2022. [Online]. Available: https://linkinghub.elsevier.com/retrieve/pii/
+B9780128225448000123
+[9] K. Dai, Z. Li, Q. Xu, R. B ¨urgmann, D. G. Milledge, R. Tomas, X. Fan,
+C. Zhao, X. Liu, J. Peng et al., “Entering the era of earth observation-
+based landslide warning systems: A novel and exciting framework,”
+IEEE Geosci. Remote Sens. Mag. , vol. 8, no. 1, pp. 136–153, 2020.
+[10] F. Guzzetti, A. C. Mondini, M. Cardinali, F. Fiorucci, M. Santangelo, and
+K.-T. Chang, “Landslide inventory maps: New tools for an old problem,”
+Earth-Science Reviews, vol. 112, no. 1-2, pp. 42–66, 2012.
+[11] B. Pradhan, M. N. Jebur, H. Z. M. Shafri, and M. S. Tehrany, “Data
+fusion technique using wavelet transform and taguchi methods for
+automatic landslide detection from airborne laser scanning data and
+quickbird satellite imagery,” IEEE Trans. Geos. Remote Sens. , vol. 54,
+no. 3, pp. 1610–1622, 2015.
+[12] M. Galli, F. Ardizzone, M. Cardinali, F. Guzzetti, and P. Reichenbach,
+“Comparing landslide inventory maps,” Geomorphology, vol. 94, no.
+3-4, pp. 268–289, 2008.
+[13] D. M. Cruden and D. J. Varnes, “Landslides: investigation and mitiga-
+tion. Chapter 3-Landslide types and processes,” Transportation research
+board special report , no. 247, 1996.
+[14] B. Yang, T. Xiao, L. Wang, and W. Huang, “Using Complementary
+Ensemble Empirical Mode Decomposition and Gated Recurrent Unit to
+Predict Landslide Displacements in Dam Reservoir,” 2022.
+[15] C. Noviello, S. Verde, V . Zamparelli, G. Fornaro, A. Pauciullo, D. Reale,
+G. Nicodemo, S. Ferlisi, G. Gulla, and D. Peduto, “Monitoring buildings
+at landslide risk with sar: A methodology based on the use of multipass
+interferometric data,” IEEE Geosci. Remote Sens. Mag. , vol. 8, no. 1,
+pp. 91–119, 2020.
+[16] J. Corominas, C. van Westen, P. Frattini, L. Cascini, J.-P. Malet,
+S. Fotopoulou, F. Catani, M. Van Den Eeckhaut, O. Mavrouli, and
+F. Agliardi, “Recommendations for the quantitative analysis of landslide
+risk,”Bulletin of engineering geology and the environment, vol. 73, no. 2,
+pp. 209–263, 2014.
+[17] S. L. Gariano and F. Guzzetti, “Landslides in a changing climate,” Earth-
+Science Reviews, vol. 162, pp. 227–252, 2016.
+[18] C. C. Khaing and T. L. L. Thein, “Prediction of Rainfall Based on Deep
+Learning and Internet of Things to Prevent Landslide,” in 2020 IEEE
+9th Global Conference on Consumer Electronics (GCCE). IEEE, 2020,
+pp. 190–191.
+[19] G. Titti, C. van Westen, L. Borgatti, A. Pasuto, and L. Lombardo, “When
+Enough Is Really Enough? On the Minimum Number of Landslides to
+Build Reliable Susceptibility Models,” Geosciences, vol. 11, no. 11, p.
+469, 2021.
+[20] O. Ghorbanzadeh, T. Blaschke, K. Gholamnia, S. R. Meena, D. Tiede,
+and J. Aryal, “Evaluation of different machine learning methods and
+deep-learning convolutional neural networks for landslide detection,”
+Remote Sensing, vol. 11, no. 2, p. 196, 2019.
+[21] recognition by deep convolutional neural network, L. change detection
+Shi, M. Zhang, H. Ke, X. Fang, Z. Zhan, and S. Chen, “Landslide
+recognition by deep convolutional neural network and change detection,”
+IEEE Trans. Geos. Remote Sens. , 2020.
+[22] E. Karantanellis, V . Marinos, E. Vassilakis, and D. H¨olbling, “Evaluation
+of Machine Learning Algorithms for Object-Based Mapping of
+Landslide Zones Using UA V Data,”Geosciences, vol. 11, no. 8, p. 305,
+2021. [Online]. Available: https://www.mdpi.com/2076-3263/11/8/305
+[23] S. Tavakkoli Piralilou, H. Shahabi, B. Jarihani, O. Ghorbanzadeh,
+T. Blaschke, K. Gholamnia, S. R. Meena, and J. Aryal, “Landslide
+Detection Using Multi-Scale Image Segmentation and Different
+Machine Learning Models in the Higher Himalayas,” Remote
+Sensing, vol. 11, no. 21, p. 2575, 2019. [Online]. Available:
+https://www.mdpi.com/2072-4292/11/21/2575
+[24] R. N. Keyport, T. Oommen, T. R. Martha, K. S. Sajinkumar, and J. S.
+Gierke, “A comparative analysis of pixel-and object-based detection of
+landslides from very high-resolution images,” Int. J. Appl. Earth Obs.
+Geoinf., vol. 64, pp. 1–11, 2018.
+[25] T. Blaschke, “Object based image analysis for remote sensing,” ISPRS
+J. Photogramm. Remote Sens. , vol. 65, no. 1, pp. 2–16, 2010.
+[26] K. Pawłuszek, S. Marczak, A. Borkowski, and P. Tarolli, “Multi-aspect
+analysis of object-oriented landslide detection based on an extended set
+of LiDAR-derived terrain features,”ISPRS International Journal of Geo-
+Information, vol. 8, no. 8, p. 321, 2019.
+[27] O. Ghorbanzadeh, H. Shahabi, A. Crivellari, S. Homayouni, T. Blaschke,
+and P. Ghamisi, “Landslide detection using deep learning and object-
+based image analysis,” Landslides, pp. 1–11, 2022.
+[28] P. Amatya, D. Kirschbaum, T. Stanley, and H. Tanyas, “Landslide
+mapping using object-based image analysis and open source tools,”
+Engineering Geology, vol. 282, p. 106000, 2021.
+[29] J. Gawlikowski, S. Saha, A. Kruspe, and X. X. Zhu, “An advanced
+dirichlet prior network for out-of-distribution detection in remote sens-
+ing,” IEEE Trans. Geos. Remote Sens. , 2022.
+[30] J. Wang, Z. Zheng, A. Ma, X. Lu, and Y . Zhong, “Loveda: A remote
+sensing land-cover dataset for domain adaptive semantic segmentation,”
+arXiv preprint arXiv:2110.08733 , 2021.
+
+--- PAGE 16 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 16
+[31] L. Mou and X. X. Zhu, “Vehicle instance segmentation from aerial
+image and video using a multitask learning residual fully convolutional
+network,” IEEE Trans. Geos. Remote Sens. , vol. 56, no. 11, pp. 6699–
+6711, 2018.
+[32] Y . Wang, S. M. A. Bashir, M. Khan, Q. Ullah, R. Wang, Y . Song,
+Z. Guo, and Y . Niu, “Remote sensing image super-resolution and
+object detection: Benchmark and state of the art,” Expert Systems with
+Applications, p. 116793, 2022.
+[33] L. E. Budde, J. Schmidt, A. Javanmard-Ghareshiran, S. Hunger, and
+D. Iwaszczuk, “Development of a database for benchmark datasets in
+photogrammetry and remote sensing,” ISPRS Annals of the Photogram-
+metry, Remote Sensing and Spatial Information Sciences , vol. 1, pp.
+187–193, 2022.
+[34] K. Roback, M. K. Clark, A. J. West, D. Zekkos, G. Li, S. F. Gallen,
+D. Chamlagain, and J. W. Godt, “The size, distribution, and mobility
+of landslides caused by the 2015 mw7. 8 gorkha earthquake, nepal,”
+Geomorphology, vol. 301, pp. 121–138, 2018.
+[35] A. Valagussa, P. Frattini, G. Crosta, and E. Valbuzzi, “Regional analysis
+of distribution of pre and post 2015 nepal earthquake landslides,” inEGU
+General Assembly Conference Abstracts , 2016, pp. EPSC2016–17 045.
+[36] T. R. Martha, P. Roy, R. Mazumdar, K. B. Govindharaj, and K. V .
+Kumar, “Spatial characteristics of landslides triggered by the 2015 mw
+7.8 (gorkha) and mw 7.3 (dolakha) earthquakes in nepal,” Landslides,
+vol. 14, no. 2, pp. 697–704, 2017.
+[37] A. Krizhevsky, I. Sutskever, and G. E. Hinton, “Imagenet classiﬁcation
+with deep convolutional neural networks,” Proc. Neural Inf. Process.
+Syst., vol. 25, 2012.
+[38] C. Ye, Y . Li, P. Cui, L. Liang, S. Pirasteh, J. Marcato, W. N. Gonc ¸alves,
+and J. Li, “Landslide Detection of Hyperspectral Remote Sensing Data
+Based on Deep Learning With Constrains,” IEEE J. Sel. Topics Appl.
+Earth Observ. Remote Sens. , vol. 12, no. 12, pp. 5047–5060, 2019.
+[39] T. Wang, M. Liu, H. Zhang, X. Jiang, Y . Huang, and X. Jiang, “Landslide
+Detection Based on Improved YOLOv5 and Satellite Images,” in 2021
+4th International Conference on Pattern Recognition and Artiﬁcial
+Intelligence (PRAI). IEEE, 2021, pp. 367–371.
+[40] B. Yu, F. Chen, C. Xu, L. Wang, and N. Wang, “Matrix SegNet: A
+Practical Deep Learning Framework for Landslide Mapping from Images
+of Different Areas with Different Spatial Resolutions,” Remote Sensing,
+vol. 13, no. 16, p. 3158, 2021.
+[41] T. Liu and T. Chen, “A Comparation of CNN and DenseNet for Land-
+slide Detection,” in 2021 IEEE International Geoscience and Remote
+Sensing Symposium IGARSS . IEEE, 2021, pp. 8440–8443.
+[42] Z. Su, J. K. Chow, P. S. Tan, J. Wu, Y . K. Ho, and Y .-H. Wang, “Deep
+convolutional neural network–based pixel-wise landslide inventory map-
+ping,” Landslides, vol. 18, no. 4, pp. 1421–1443, 2021.
+[43] J. Long, E. Shelhamer, and T. Darrell, “Fully convolutional networks
+for semantic segmentation,” in Proc. IEEE Conf. Comput. Vis. Pattern
+Recognit., 2015, pp. 3431–3440.
+[44] O. Ronneberger, P. Fischer, and T. Brox, “U-net: Convolutional networks
+for biomedical image segmentation,” in International Conference on
+Medical image computing and computer-assisted intervention. Springer,
+2015, pp. 234–241.
+[45] T. Lei, Y . Zhang, Z. Lv, S. Li, S. Liu, and A. K. Nandi, “Landslide
+inventory mapping from bitemporal images using deep convolutional
+neural networks,” IEEE Geosci. Remote Sens. Lett. , vol. 16, no. 6, pp.
+982–986, 2019.
+[46] X. Gao, T. Chen, R. Niu, and A. Plaza, “Recognition and mapping of
+landslide using a fully convolutional DenseNet and inﬂuencing factors,”
+IEEE J. Sel. Topics Appl. Earth Observ. Remote Sens., vol. 14, pp. 7881–
+7894, 2021.
+[47] W. Qi, M. Wei, W. Yang, C. Xu, and C. Ma, “Automatic mapping of
+landslides by the ResU-net,” Remote Sensing, vol. 12, no. 15, p. 2487,
+2020.
+[48] Y . Yi and W. Zhang, “A new deep-learning-based approach for
+earthquake-triggered landslide detection from single-temporal RapidEye
+satellite imagery,”IEEE J. Sel. Topics Appl. Earth Observ. Remote Sens.,
+vol. 13, pp. 6166–6176, 2020.
+[49] N. Yokoya, K. Yamanoi, W. He, G. Baier, B. Adriano, H. Miura, and
+S. Oishi, “Breaking the Limits of Remote Sensing by Simulation and
+Deep Learning for Flood and Debris Flow Mapping,” arXiv preprint
+arXiv:2006.05180, 2020.
+[50] Z. Lv, T. Liu, X. Kong, C. Shi, and J. A. Benediktsson, “Landslide
+inventory mapping with bitemporal aerial remote sensing images based
+on the dual-path fully convolutional network,” IEEE J. Sel. Topics Appl.
+Earth Observ. Remote Sens. , vol. 13, pp. 4575–4584, 2020.
+[51] O. Ghorbanzadeh, K. Gholamnia, and P. Ghamisi, “The application
+of ResU-net and OBIA for landslide detection from multi-temporal
+sentinel-2 images,” Big Earth Data , pp. 1–26, feb 2022. [Online].
+Available: https://doi.org/10.1080/20964471.2022.2031544
+[52] M. Zhang, W. Shi, S. Chen, Z. Zhan, and Z. Shi, “Deep multiple
+instance learning for landslide mapping,” IEEE Geosci. Remote Sens.
+Lett., vol. 18, no. 10, pp. 1711–1715, 2020.
+[53] P. Liu, Y . Wei, Q. Wang, Y . Chen, and J. Xie, “Research on post-
+earthquake landslide extraction algorithm based on improved U-Net
+model,” Remote Sensing, vol. 12, no. 5, p. 894, 2020.
+[54] L. P. Soares, H. C. Dias, and C. H. Grohmann, “Landslide segmentation
+with U-Net: Evaluating different sampling methods and patch sizes,”
+arXiv preprint arXiv:2007.06672 , 2020.
+[55] O. Ghorbanzadeh, S. R. Meena, H. S. S. Abadi, S. T. Piralilou,
+L. Zhiyong, and T. Blaschke, “Landslide Mapping Using Two Main
+Deep-Learning Convolution Neural Network (CNN) Streams Combined
+by the Dempster—Shafer (DS) model,” IEEE J. Sel. Topics Appl. Earth
+Observ. Remote Sens. , 2020.
+[56] X. X. Zhu, D. Tuia, L. Mou, G.-S. Xia, L. Zhang, F. Xu, and
+F. Fraundorfer, “Deep learning in remote sensing: A comprehensive
+review and list of resources,” IEEE Geosci. Remote Sens. Mag. , vol. 5,
+no. 4, pp. 8–36, 2017.
+[57] L. Nava, O. Monserrat, and F. Catani, “Improving Landslide Detection
+on SAR Data through Deep Learning,”arXiv preprint arXiv:2105.00782,
+2021.
+[58] M. Machielse, “Landslide detection and mapping on Synthetic Aperture
+Radar amplitude satellite imagery,” 2021.
+[59] B. Fang, G. Chen, L. Pan, R. Kou, and L. Wang, “GAN-based siamese
+framework for landslide inventory mapping using bi-temporal optical
+remote sensing images,” IEEE Geosci. Remote Sens. Lett., vol. 18, no. 3,
+pp. 391–395, 2020.
+[60] F. Catani, “Landslide detection by deep learning of non-nadiral and
+crowdsourced optical images,” Landslides, vol. 18, no. 3, pp. 1025–
+1044, 2021.
+[61] O. Ghorbanzadeh, S. R. Meena, T. Blaschke, and J. Aryal, “UA V-
+based slope failure detection using deep-learning convolutional neural
+networks,” Remote Sensing, vol. 11, no. 17, p. 2046, 2019.
+[62] S. L. Ullo, A. Mohan, A. Sebastianelli, S. E. Ahamed, B. Kumar,
+R. Dwivedi, and G. R. Sinha, “A new mask R-CNN-based method for
+improved landslide detection,” IEEE J. Sel. Topics Appl. Earth Observ.
+Remote Sens., vol. 14, pp. 3799–3810, 2021.
+[63] R. Kitchin and G. McArdle, “What makes big data, big data? exploring
+the ontological characteristics of 26 datasets,”Big Data & Society, vol. 3,
+no. 1, p. 2053951716631130, 2016.
+[64] G. Marcus, “Deep learning: A critical appraisal,” arXiv preprint
+arXiv:1801.00631, 2018.
+[65] M. A. Alcorn, Q. Li, Z. Gong, C. Wang, L. Mai, W.-S. Ku, and
+A. Nguyen, “Strike (with) a pose: Neural networks are easily fooled
+by strange poses of familiar objects,” in Proc. IEEE Conf. Comput. Vis.
+Pattern Recognit., 2019, pp. 4845–4854.
+[66] T. Stanley and D. B. Kirschbaum, “A heuristic approach to global
+landslide susceptibility mapping,” Natural hazards, vol. 87, no. 1, pp.
+145–164, 2017.
+[67] M. C. Hansen, S. V . Stehman, P. V . Potapov, T. R. Loveland, J. R.
+Townshend, R. S. DeFries, K. W. Pittman, B. Arunarwati, F. Stolle,
+M. K. Steininger et al. , “Humid tropical forest clearing from 2000 to
+2005 quantiﬁed by using multitemporal and multiresolution remotely
+sensed data,” Proceedings of the National Academy of Sciences , vol.
+105, no. 27, pp. 9439–9444, 2008.
+[68] P. Bouysse, C. Heyd, and D. Rambourg, “Geological map of the world
+at 1: 50,000,000,” Explanatory Notes, vol. 3, 2009.
+[69] H. Yamagishi and F. Yamazaki, “Landslides by the 2018 Hokkaido Iburi-
+Tobu Earthquake on September 6,”Landslides, vol. 15, no. 12, pp. 2521–
+2524, 2018.
+[70] K. Chen, R. Blong, and C. Jacobson, “MCE-RISK: integrating multicri-
+teria evaluation and GIS for risk decision-making in natural hazards,”
+Environmental Modelling & Software, vol. 16, no. 4, pp. 387–397, 2001.
+[71] T. Ishikawa, M. Yoshimi, K. Isobe, and S. Yokohama, “Reconnaissance
+report on geotechnical damage caused by 2018 hokkaido eastern iburi
+earthquake with jma seismic intensity 7,” Soils and Foundations, vol. 61,
+no. 4, pp. 1151–1171, 2021.
+[72] H. Shahabi, M. Rahimzad, S. Tavakkoli Piralilou, O. Ghorbanzadeh,
+S. Homayouni, T. Blaschke, S. Lim, and P. Ghamisi, “Unsupervised
+Deep Learning for Landslide Detection from Multispectral Sentinel-2
+Imagery,” 2021.
+[73] A. P. Yunus, X. Fan, S. S. Subramanian, D. Jie, and Q. Xu, “Unraveling
+the drivers of intensiﬁed landslide regimes in western ghats, india,”
+Science of the total environment , vol. 770, p. 145357, 2021.
+
+--- PAGE 17 ---
+IEEE TRANSACTIONS ON GEOSCIENCE AND REMOTE SENSING, VOL. 60, OCTOBER 2022 17
+[74] K. Sharma, A. K. Saraf, J. Das, S. S. Baral, S. Borgohain, and G. Singh,
+“Mapping and change detection study of nepal-2015 earthquake induced
+landslides,” Journal of the Indian Society of Remote Sensing , vol. 46,
+no. 4, pp. 605–615, 2018.
+[75] O. Ghorbanzadeh, T. Blaschke, K. Gholamnia, S. R. Meena, D. Tiede,
+and J. Aryal, “Evaluation of Different Machine Learning Methods
+and Deep-Learning Convolutional Neural Networks for Landslide
+Detection,” Remote Sensing , vol. 11, no. 2, p. 196, 2019. [Online].
+Available: http://www.mdpi.com/2072-4292/11/2/196
+[76] C.-W. Lin, W.-S. Chang, S.-H. Liu, T.-T. Tsai, S.-P. Lee, Y .-C. Tsang,
+C.-L. Shieh, and C.-M. Tseng, “Landslides triggered by the 7 august
+2009 typhoon morakot in southern taiwan,” Engineering Geology, vol.
+123, no. 1-2, pp. 3–12, 2011.
+[77] C. Lissak, A. Bartsch, M. De Michele, C. Gomez, O. Maquaire,
+D. Raucoules, and T. Roulland, “Remote sensing for assessing landslides
+and associated hazards,” Surveys in Geophysics, vol. 41, no. 6, pp. 1391–
+1435, 2020.
+[78] M. Drusch, U. Del Bello, S. Carlier, O. Colin, V . Fernandez,
+F. Gascon, B. Hoersch, C. Isola, P. Laberinti, P. Martimort, A. Meygret,
+F. Spoto, O. Sy, F. Marchese, and P. Bargellini, “Sentinel-2: ESA’s
+Optical High-Resolution Mission for GMES Operational Services,”
+Remote Sens. Environ. , vol. 120, pp. 25–36, 2012. [Online]. Available:
+https://www.sciencedirect.com/science/article/pii/S0034425712000636
+[79] A. C. Mondini, “Measures of spatial autocorrelation changes in mul-
+titemporal sar images for event landslides detection,” Remote Sensing ,
+vol. 9, no. 6, p. 554, 2017.
+[80] Y . Yi and W. Zhang, “A New Deep-Learning-Based Approach for
+Earthquake-Triggered Landslide Detection from Singleoral RapidEye
+Satellite Imagery,”IEEE J. Sel. Topics Appl. Earth Observ. Remote Sens.,
+vol. 13, pp. 6166–6176, 2020.
+[81] H. Tanyas ¸, C. J. van Westen, K. E. Allstadt, and R. W. Jibson, “Fac-
+tors controlling landslide frequency–area distributions,” Earth surface
+processes and landforms , vol. 44, no. 4, pp. 900–917, 2019.
+[82] F. S. Tehrani, G. Santinelli, and M. Herrera Herrera, “Multi-Regional
+landslide detection using combined unsupervised and supervised ma-
+chine learning,” Geomatics, Natural Hazards and Risk , vol. 12, no. 1,
+pp. 1015–1038, 2021.
+[83] J. Long, E. Shelhamer, and T. Darrell, “Fully convolutional networks
+for semantic segmentation,” in Proc. IEEE Conf. Comput. Vis. Pattern
+Recognit., 2015, pp. 3431–3440.
+[84] H. Zhao, J. Shi, X. Qi, X. Wang, and J. Jia, “Pyramid scene parsing
+network,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. , 2017,
+pp. 2881–2890.
+[85] R. P. Poudel, U. Bonde, S. Liwicki, and C. Zach, “Contextnet: Exploring
+context and detail for semantic segmentation in real-time,”arXiv preprint
+arXiv:1805.04554, 2018.
+[86] L.-C. Chen, G. Papandreou, I. Kokkinos, K. Murphy, and A. L. Yuille,
+“Deeplab: Semantic image segmentation with deep convolutional nets,
+atrous convolution, and fully connected crfs,” IEEE Trans. Pattern Anal.
+Mach. Intell., vol. 40, no. 4, pp. 834–848, 2017.
+[87] L.-C. Chen, Y . Zhu, G. Papandreou, F. Schroff, and H. Adam, “Encoder-
+decoder with atrous separable convolution for semantic image segmen-
+tation,” in Proc. Eur. Conf. Comput. Vis. , 2018, pp. 801–818.
+[88] A. Chaurasia and E. Culurciello, “Linknet: Exploiting encoder repre-
+sentations for efﬁcient semantic segmentation,” in 2017 IEEE Visual
+Communications and Image Processing (VCIP) . IEEE, 2017, pp. 1–4.
+[89] T. Pohlen, A. Hermans, M. Mathias, and B. Leibe, “Full-resolution
+residual networks for semantic segmentation in street scenes,” in Proc.
+IEEE Conf. Comput. Vis. Pattern Recognit. , 2017, pp. 4151–4160.
+[90] M. Treml, J. Arjona-Medina, T. Unterthiner, R. Durgesh, F. Friedmann,
+P. Schuberth, A. Mayr, M. Heusel, M. Hofmarcher, M. Widrich et al. ,
+“Speeding up semantic segmentation for autonomous driving,” in Proc.
+Neural Inf. Process. Syst. Workshops , 2016.
+[91] O. Ronneberger, P. Fischer, and T. Brox, “U-net: Convolutional networks
+for biomedical image segmentation,” in International Conference on
+Medical image computing and computer-assisted intervention. Springer,
+2015, pp. 234–241.
+[92] K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for image
+recognition,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit., 2016,
+pp. 770–778.
+[93] Z. Zhang, Q. Liu, and Y . Wang, “Road extraction by deep residual u-
+net,” IEEE Geosci. Remote Sens. Lett. , vol. 15, no. 5, pp. 749–753,
+2018.
+[94] N. Prakash, A. Manconi, and S. Loew, “Mapping landslides on eo data:
+Performance of deep learning models vs. traditional machine learning
+models,” Remote Sensing, vol. 12, no. 3, p. 346, 2020.
+

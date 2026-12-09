@@ -1,0 +1,5 @@
+Triple-stream pyramid encoders fuse RGB, DEM slope, and multispectral context.
+Trimodal gated fusion combines softmax channel gates and spatial modulation.
+Conditional flow matching refines segmentation logits via 6-step Euler sampling.
+Geomorphological slope-alignment loss suppresses flat-terrain boundary noise.
+Achieves 0.739 F1 on Landslide4Sense and 0.956 image AUROC on Bijie.

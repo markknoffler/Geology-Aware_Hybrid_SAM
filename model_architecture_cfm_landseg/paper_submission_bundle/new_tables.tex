@@ -1,0 +1,150 @@
+
+\begin{table*}[htbp]
+\centering
+\caption{Architectural differences between dual\_stream\_gated and TriEncoderCFMNet.}
+\begin{tabular}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1119}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3153}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3864}}@{}}
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Axis}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Dual-Stream Gated}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{TriEncoderCFMNet}
+\end{minipage} \\
+\midrule
+Streams & 2 (RGB vs. NDVI--slope--DEM) & 3 (RGB, DEM+slope, context
+stack) \\
+Fusion & Gated between 2 EfficientNet towers & Trimodal softmax +
+spatial γ per pyramid level \\
+Decoder & Classical UNet segmentation & Aux UNet head + conditional FM
+velocity UNet \\
+Loss & Tversky (+ aux in model) & Tversky + FM + time-smooth + geomorph
+prior \\
+Backbone & EfficientNet-B4 (ImageNet pretrained) & Lightweight custom
+CNN pyramid (from scratch) \\
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\centering
+\caption{Performance of the proposed TriEncoderCFMNet on Landslide4Sense in best-epoch validation. The performance metrics are compared with eleven existing baseline models on the same dataset showing the proposed model achieve highest F1, precision and IoU.}
+\begin{tabular}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2652}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1122}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1020}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1020}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0816}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0714}}@{}}
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Model}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Best Epoch}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Accuracy}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Precision}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Recall}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{F1}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{IoU}
+\end{minipage} \\
+\midrule
+DEP-UNet & 82 & 0.977 & 0.669 & 0.770 & 0.603 & 0.535 \\
+GMNet & 79 & 0.977 & 0.668 & 0.779 & 0.616 & 0.545 \\
+RMAU-Net & 83 & 0.977 & 0.691 & 0.756 & 0.618 & 0.548 \\
+TransUNet & 92 & 0.976 & 0.714 & 0.750 & 0.619 & 0.551 \\
+EMR-HRNet & 94 & 0.975 & 0.673 & 0.783 & 0.627 & 0.556 \\
+ShapeFormer & 95 & 0.975 & 0.675 & 0.802 & 0.632 & 0.560 \\
+Dual-Stream UNet & 95 & 0.986 & 0.713 & 0.779 & 0.656 & 0.581 \\
+UNet & 93 & 0.984 & 0.795 & 0.719 & 0.680 & 0.610 \\
+DeepLabV3+ & 85 & 0.984 & 0.789 & 0.748 & 0.708 & 0.636 \\
+Dual-Stream Gated & 23 & 0.987 & 0.829 & 0.729 & 0.709 & 0.634 \\
+TriEncoderCFMNet (\emph{This study}) & \textbf{111} & \textbf{0.976} &
+\textbf{0.859} & \textbf{0.743} & \textbf{0.739*} & \textbf{0.642*} \\
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\centering
+\caption{Performance of the proposed TriEncoderCFMNet on Bijie dataset in best-epoch validation. The performance metrics are compared with eleven existing baseline models on the same dataset showing the proposed model achieve comparable results in terms of F1, precision, and IoU.}
+\begin{tabular}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2652}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1224}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1020}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1020}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0816}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0816}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0612}}@{}}
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Model}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Best Epoch}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Accuracy}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Precision}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Recall}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{F1}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{IoU}
+\end{minipage} \\
+\midrule
+DEP-UNet & 96 & 0.982 & 0.850 & 0.934 & 0.831 & 0.799 \\
+GMNet & 75 & 0.983 & 0.900 & 0.909 & 0.855 & 0.825 \\
+RMAU-Net & 77 & 0.981 & 0.859 & 0.924 & 0.830 & 0.798 \\
+TransUNet & 89 & 0.983 & 0.889 & 0.908 & 0.844 & 0.815 \\
+EMR-HRNet & 89 & 0.983 & 0.903 & 0.904 & 0.846 & 0.818 \\
+ShapeFormer & 86 & 0.984 & 0.892 & 0.899 & 0.839 & 0.810 \\
+UNet & 79 & 0.986 & 0.891 & 0.933 & 0.873 & 0.842 \\
+Dual-Stream UNet & 58 & 0.986 & 0.901 & 0.928 & 0.875 & 0.843 \\
+DeepLabV3+ & 92 & 0.989 & 0.928 & 0.966 & 0.927 & 0.898 \\
+Dual-Stream Gated & 99 & 0.988 & 0.928 & 0.929 & 0.897 & 0.868 \\
+TriEncoderCFMNet (\emph{This Study}) & \textbf{112} & \textbf{0.981} &
+\textbf{0.885} & \textbf{0.864} & \textbf{0.817} & \textbf{0.789} \\
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\centering
+\caption{Performance of TriEncoderCFMNet during image-level presence detection for both Landslide4Sense datasets (n = 380 images) and Bijie dataset (n = 554 images).}
+\begin{tabular}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1528}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1323}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0509}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2342}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0815}}@{}}
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Dataset}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{GT Class}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{n}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Key Metric}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Value}
+\end{minipage} \\
+\midrule
+\multirow{4}{=}{Landslide4Sense} & Landslide & 220 & Detection rate
+(sensitivity) & 0.905 \\
+& Non-landslide & 160 & Specificity & 0.875 \\
+& Non-landslide & 160 & False alarm rate & 0.125 \\
+& All images & 380 & Image-level AUROC & 0.909 \\
+\multirow{4}{=}{Bijie} & Landslide & 154 & Detection rate (sensitivity)
+& 0.955 \\
+& Non-landslide & 400 & Specificity & 0.878 \\
+& Non-landslide & 400 & False alarm rate & 0.123 \\
+& All images & 554 & Image-level AUROC & 0.956 \\
+\end{tabular}
+\end{table*}

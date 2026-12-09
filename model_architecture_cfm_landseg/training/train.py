@@ -18,15 +18,12 @@ from tqdm import tqdm
 _SAM = Path(__file__).resolve().parents[2]
 if str(_SAM) not in sys.path:
     sys.path.insert(0, str(_SAM))
-if str(_SAM / "ablation_study" / "baseline_models") not in sys.path:
-    sys.path.insert(0, str(_SAM / "ablation_study" / "baseline_models"))
-
-from common.datasets import build_bijie_split, build_l4s_split
-from common.metrics import image_level_metrics_from_logits, pixel_metrics_from_logits
 
 from model_architecture_cfm_landseg.data.datasets import AugmentTripleStream, BijieTripleStreamDataset, L4STripleStreamDataset
+from model_architecture_cfm_landseg.data.splits import build_bijie_split, build_l4s_split
 from model_architecture_cfm_landseg.losses.composite import TriCFMCompositeLoss
 from model_architecture_cfm_landseg.tri_cfm_net import TriEncoderCFMNet
+from model_architecture_cfm_landseg.utils.metrics import image_level_metrics_from_logits, pixel_metrics_from_logits
 
 
 def set_seed(seed: int):
@@ -223,17 +220,18 @@ def train_loop(
     train_ds,
     val_ds,
     output_dir: Path,
+    test_ds=None,
     epochs: int = 200,
-    batch_size: int = 32,
+    batch_size: int = 8,
     lr: float = 3e-4,
     weight_decay: float = 1e-4,
-    lr_scheduler_patience: int = 12,
+    lr_scheduler_patience: int = 15,
     lr_scheduler_factor: float = 0.5,
     lr_scheduler_min_lr: float = 1e-7,
     num_workers: int = 8,
     device_str: str = "cuda",
     metric_threshold: float = 0.6,
-    grad_clip_norm: float = 5.0,
+    grad_clip_norm: float = 1.0,
     thresh_sweep: tuple[float, ...] | None = None,
     best_checkpoint_metric: str = "val_global_f1_sweep",
     save_every: int = 5,
@@ -246,7 +244,7 @@ def train_loop(
     tversky_beta: float = 0.4,
     latent_sigma: float = 4.0,
     fm_residual_scale_sq: float | None = None,
-    val_infer_flow_steps: int = 0,
+    val_infer_flow_steps: int = 6,
     debug_one_batch: bool = False,
     extra_final: dict | None = None,
 ):
@@ -398,6 +396,38 @@ def train_loop(
     }
     if extra_final:
         final.update(extra_final)
+
+    if test_ds is not None and len(test_ds) > 0:
+        best_ckpt = ckpt_dir / "best.pt"
+        if best_ckpt.is_file():
+            best_state = torch.load(best_ckpt, map_location=device)
+            model.load_state_dict(best_state["model"])
+        test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True)
+        test_m = run_epoch(
+            model,
+            test_loader,
+            criterion,
+            device=device,
+            threshold=metric_threshold,
+            training=False,
+            optimizer=None,
+            infer_flow_steps=val_infer_flow_steps,
+            grad_clip_norm=0.0,
+            thresh_sweep=thresh_sweep,
+        )
+        final.update(
+            {
+                "test_acc": test_m["acc"],
+                "test_precision": test_m["precision"],
+                "test_recall": test_m["recall"],
+                "test_f1": test_m["f1"],
+                "test_iou": test_m["iou"],
+                "test_auroc": test_m["auroc"],
+                "test_auprc": test_m["auprc"],
+            }
+        )
+        append_csv(results_dir / "test_metrics.csv", test_m)
+
     append_csv(final_csv, final)
 
 
@@ -407,8 +437,13 @@ def parse_args():
     p.add_argument("--dataset_root", type=str, required=True)
     p.add_argument("--output_dir", type=str, default=".")
     p.add_argument("--experiment_name", type=str, default="tri_encoder_cfm")
-    p.add_argument("--epochs", type=int, default=200)
-    p.add_argument("--batch_size", type=int, default=32)
+    p.add_argument(
+        "--epochs",
+        type=int,
+        default=None,
+        help="Training epochs (defaults to 200 for landslide4sense, 150 for bijie).",
+    )
+    p.add_argument("--batch_size", type=int, default=8)
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--weight_decay", type=float, default=1e-4)
     p.add_argument("--num_workers", type=int, default=8)
@@ -420,18 +455,19 @@ def parse_args():
         "--metric_threshold",
         type=float,
         default=0.6,
-        help="Fixed prob threshold for batch-mean pixel metrics (dual_stream_gated default is 0.6).",
+        help="Fixed probability threshold for pixel and presence metrics.",
     )
-    p.add_argument("--val_split_ratio_l4s", type=float, default=0.1)
+    p.add_argument("--train_split_ratio", type=float, default=0.7)
+    p.add_argument("--val_split_ratio", type=float, default=0.2)
     p.add_argument("--resize_to", type=int, default=256)
     p.add_argument(
         "--pyramid_width",
         type=int,
-        default=64,
-        help="Encoder base width; larger helps capacity vs DiGATe EfficientNet backbones.",
+        default=48,
+        help="Encoder base channel width w (default 48).",
     )
     p.add_argument("--flow_combine_scale", type=float, default=0.5)
-    p.add_argument("--model_flow_steps", type=int, default=0, help="Default FM integration steps at eval if --val_infer_flow_steps unset")
+    p.add_argument("--model_flow_steps", type=int, default=6, help="Default CFM Euler integration steps at evaluation")
     p.add_argument("--val_infer_flow_steps", type=int, default=-1, help="If >=0, override eval integration steps; -1 uses model_flow_steps")
     p.add_argument("--fm_weight", type=float, default=1.0)
     p.add_argument("--seg_weight", type=float, default=2.0)
@@ -441,11 +477,11 @@ def parse_args():
         "--tversky_alpha",
         type=float,
         default=0.6,
-        help="Match dual_stream_gated / paper-style emphasis (higher alpha penalizes FP more).",
+        help="Tversky false-positive penalty weight.",
     )
     p.add_argument("--tversky_beta", type=float, default=0.4)
-    p.add_argument("--grad_clip_norm", type=float, default=5.0, help="0 disables.")
-    p.add_argument("--lr_scheduler_patience", type=int, default=12)
+    p.add_argument("--grad_clip_norm", type=float, default=1.0, help="0 disables.")
+    p.add_argument("--lr_scheduler_patience", type=int, default=15)
     p.add_argument("--lr_scheduler_factor", type=float, default=0.5)
     p.add_argument("--lr_scheduler_min_lr", type=float, default=1e-7)
     p.add_argument(
@@ -493,17 +529,30 @@ def main():
     model_out = output_dir / args.dataset / args.experiment_name
 
     val_steps = args.val_infer_flow_steps if args.val_infer_flow_steps >= 0 else args.model_flow_steps
+    epochs = args.epochs if args.epochs is not None else (200 if args.dataset == "landslide4sense" else 150)
 
     if args.dataset == "landslide4sense":
-        train_ids, val_ids = build_l4s_split(args.dataset_root, val_ratio=args.val_split_ratio_l4s, seed=args.seed)
+        train_ids, val_ids, test_ids = build_l4s_split(
+            args.dataset_root,
+            train_ratio=args.train_split_ratio,
+            val_ratio=args.val_split_ratio,
+            seed=args.seed,
+        )
         train_ds = L4STripleStreamDataset(
             args.dataset_root, ids=train_ids, resize_to=args.resize_to, transform=AugmentTripleStream(p=0.5)
         )
         val_ds = L4STripleStreamDataset(args.dataset_root, ids=val_ids, resize_to=args.resize_to, transform=None)
+        test_ds = L4STripleStreamDataset(args.dataset_root, ids=test_ids, resize_to=args.resize_to, transform=None)
     else:
-        train_raw, val_raw, _ = build_bijie_split(args.dataset_root, seed=args.seed)
+        train_raw, val_raw, test_raw = build_bijie_split(
+            args.dataset_root,
+            train_ratio=args.train_split_ratio,
+            val_ratio=args.val_split_ratio,
+            seed=args.seed,
+        )
         train_ds = BijieTripleStreamDataset(train_raw, resize_to=args.resize_to, transform=AugmentTripleStream(p=0.5))
         val_ds = BijieTripleStreamDataset(val_raw, resize_to=args.resize_to, transform=None)
+        test_ds = BijieTripleStreamDataset(test_raw, resize_to=args.resize_to, transform=None)
 
     thresh_sweep = None
     if not args.no_val_threshold_sweep:
@@ -518,8 +567,9 @@ def main():
         model=model,
         train_ds=train_ds,
         val_ds=val_ds,
+        test_ds=test_ds,
         output_dir=model_out,
-        epochs=args.epochs,
+        epochs=epochs,
         batch_size=args.batch_size,
         lr=args.lr,
         weight_decay=args.weight_decay,

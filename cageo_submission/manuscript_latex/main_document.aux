@@ -1,0 +1,178 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\creditauthor{Methodology, Software, Validation, Formal analysis, Writing -- original draft}{Samreedh Bhuyan}
+\csgdef{mark@corau2}{1}
+\emailauthor{hridoy.neist@csir.res.in}{Hridoy Jyoti Mahanta}
+\creditauthor{Conceptualization, Supervision, Investigation, Writing -- review \& editing}{Hridoy Jyoti Mahanta}
+\creditauthor{Investigation, Formal analysis, Writing -- review \& editing}{Debasish Saikia}
+\creditauthor{Resources, Supervision, Project administration, Writing -- review \& editing}{VM Tiwari}
+\providecommand \oddpage@label [2]{}
+\def\@LN@column{1}
+\citation{gariano2016landslides,alcantara2025landslides,apon2024analysis,kaushal2025unveiling}
+\citation{reichenbach2018review}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{sharma2024artificial,zhu2021landslide}
+\citation{azarafza2021deep,hussain2023deep,lian2016landslide,zhao2024landslide}
+\citation{ronneberger2015unet,li2025improvedunet}
+\citation{chen2017rethinking,li2025meddeeplab}
+\citation{tuo2025landslide,ding2025multiscale}
+\citation{phakdimek2023combination,sreelakshmi2026deep}
+\citation{ji2020landslide}
+\citation{ghorbanzadeh2022landslide4sense}
+\citation{kirillov2023segment}
+\citation{xi2024samcffnet}
+\citation{hou2025transfer}
+\def\@LN@column{1}
+\citation{ayalew2005application}
+\citation{demir2014landslide}
+\citation{saha2005landslide}
+\citation{pourghasemi2013landslide}
+\citation{chen2017comparative}
+\citation{wang2021application}
+\citation{ronneberger2015unet}
+\citation{chen2017rethinking}
+\citation{long2015fully}
+\citation{hou2025transfer}
+\citation{xie2021segformer}
+\citation{wang2024gdsnet}
+\citation{islam2026dual}
+\citation{parikh2026conditional}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related works}{3}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{Related works}{section.2}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Proposed method}{4}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{4}{Proposed method}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}TriEncoderCFMNet architecture}{4}{subsection.3.1}\protected@file@percent }
+\newlabel{subsec:arch}{{3.1}{4}{TriEncoderCFMNet architecture}{subsection.3.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Problem notation}{4}{subsection.3.2}\protected@file@percent }
+\newlabel{subsec:notation}{{3.2}{4}{Problem notation}{subsection.3.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Triple-stream pyramid encoders}{4}{subsection.3.3}\protected@file@percent }
+\newlabel{subsec:encoders}{{3.3}{4}{Triple-stream pyramid encoders}{subsection.3.3}{}}
+\def\@LN@column{1}
+\newlabel{eq:dem_grad}{{1}{5}{Triple-stream pyramid encoders}{equation.1}{}}
+\newlabel{eq:slope_mag}{{2}{5}{Triple-stream pyramid encoders}{equation.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Trimodal gated fusion}{5}{subsection.3.4}\protected@file@percent }
+\newlabel{subsec:fusion}{{3.4}{5}{Trimodal gated fusion}{subsection.3.4}{}}
+\newlabel{eq:concat}{{3}{5}{Trimodal gated fusion}{equation.3}{}}
+\newlabel{eq:softmax_gate}{{4}{5}{Trimodal gated fusion}{equation.4}{}}
+\def\@LN@column{1}
+\newlabel{eq:global_mix}{{5}{6}{Trimodal gated fusion}{equation.5}{}}
+\newlabel{eq:fused_feat}{{6}{6}{Trimodal gated fusion}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Auxiliary segmentation head}{6}{subsection.3.5}\protected@file@percent }
+\newlabel{subsec:aux_head}{{3.5}{6}{Auxiliary segmentation head}{subsection.3.5}{}}
+\newlabel{eq:aux_head}{{7}{6}{Auxiliary segmentation head}{equation.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}Conditional flow matching (CFM)}{6}{subsection.3.6}\protected@file@percent }
+\newlabel{subsec:cfm}{{3.6}{6}{Conditional flow matching (CFM)}{subsection.3.6}{}}
+\newlabel{eq:latent_z}{{8}{6}{Conditional flow matching (CFM)}{equation.8}{}}
+\def\@LN@column{1}
+\newlabel{eq:lincomb}{{9}{7}{Conditional flow matching (CFM)}{equation.9}{}}
+\newlabel{eq:target_vel}{{10}{7}{Conditional flow matching (CFM)}{equation.10}{}}
+\newlabel{eq:fm_loss}{{11}{7}{Conditional flow matching (CFM)}{equation.11}{}}
+\newlabel{eq:vsmooth}{{12}{7}{Conditional flow matching (CFM)}{equation.12}{}}
+\newlabel{eq:euler}{{13}{7}{Conditional flow matching (CFM)}{equation.13}{}}
+\newlabel{eq:combine_logits}{{14}{7}{Conditional flow matching (CFM)}{equation.14}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}Loss functions}{8}{subsection.3.7}\protected@file@percent }
+\newlabel{subsec:losses}{{3.7}{8}{Loss functions}{subsection.3.7}{}}
+\newlabel{eq:total_loss}{{15}{8}{Loss functions}{equation.15}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.7.1}Tversky loss ($L_{\text  {Tversky}}$)}{8}{subsubsection.3.7.1}\protected@file@percent }
+\newlabel{subsubsec:tversky}{{3.7.1}{8}{Tversky loss ($L_{\text {Tversky}}$)}{subsubsection.3.7.1}{}}
+\newlabel{eq:tversky}{{16}{8}{Tversky loss ($L_{\text {Tversky}}$)}{equation.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.8}Geomorphological alignment loss ($L_{\text  {geo}}$)}{8}{subsection.3.8}\protected@file@percent }
+\newlabel{subsec:geomorph}{{3.8}{8}{Geomorphological alignment loss ($L_{\text {geo}}$)}{subsection.3.8}{}}
+\newlabel{eq:geo_loss}{{17}{8}{Geomorphological alignment loss ($L_{\text {geo}}$)}{equation.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.9}Training protocol}{8}{subsection.3.9}\protected@file@percent }
+\newlabel{subsec:protocol}{{3.9}{8}{Training protocol}{subsection.3.9}{}}
+\citation{ji2020landslide}
+\@writefile{loa}{\contentsline {algocf}{\numberline {1}{\ignorespaces TriEncoderCFMNet --- Forward pass and training.}}{9}{algocf.1}\protected@file@percent }
+\newlabel{alg:train}{{1}{9}{Training protocol}{algocf.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Architectural differences between \texttt  {dual\_stream\_gated} and TriEncoderCFMNet.}}{9}{table.1}\protected@file@percent }
+\newlabel{tab:arch_diff}{{1}{9}{Architectural differences between \texttt {dual\_stream\_gated} and TriEncoderCFMNet}{table.1}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{9}{section.4}\protected@file@percent }
+\newlabel{sec:experiments}{{4}{9}{Experiments}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Datasets}{9}{subsection.4.1}\protected@file@percent }
+\newlabel{subsec:datasets}{{4.1}{9}{Datasets}{subsection.4.1}{}}
+\citation{ghorbanzadeh2022landslide4sense}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Predictions on Landslide4Sense dataset}{10}{subsection.4.2}\protected@file@percent }
+\newlabel{subsec:l4s_results}{{4.2}{10}{Predictions on Landslide4Sense dataset}{subsection.4.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Performance of proposed TriEncoderCFMNet on Landslide4Sense in best-epoch validation, compared with eleven existing baseline models on Landslide4Sense showing proposed TriEncoderCFMNet achieving highest F1, precision and IoU.}}{11}{table.2}\protected@file@percent }
+\newlabel{tab:l4s}{{2}{11}{Performance of proposed TriEncoderCFMNet on Landslide4Sense in best-epoch validation, compared with eleven existing baseline models on Landslide4Sense showing proposed TriEncoderCFMNet achieving highest F1, precision and IoU}{table.2}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Prediction on Bijie dataset}{11}{subsection.4.3}\protected@file@percent }
+\newlabel{subsec:bijie_results}{{4.3}{11}{Prediction on Bijie dataset}{subsection.4.3}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Image-level landslide detection}{12}{subsection.4.4}\protected@file@percent }
+\newlabel{subsec:presence}{{4.4}{12}{Image-level landslide detection}{subsection.4.4}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion}{13}{section.5}\protected@file@percent }
+\newlabel{sec:discussion}{{5}{13}{Discussion}{section.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Performance of TriEncoderCFMNet during image-level presence detection for both Landslide4Sense ($n = 380$ images) and Bijie ($n = 554$ images) datasets.}}{14}{table.3}\protected@file@percent }
+\newlabel{tab:presence}{{3}{14}{Performance of TriEncoderCFMNet during image-level presence detection for both Landslide4Sense ($n = 380$ images) and Bijie ($n = 554$ images) datasets}{table.3}{}}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{14}{section.6}\protected@file@percent }
+\newlabel{sec:conclusion}{{6}{14}{Conclusion}{section.6}{}}
+\bibstyle{cas-model2-names}
+\bibdata{bibliography}
+\bibcite{alcantara2025landslides}{{1}{2025}{{Alc{\'a}ntara-Ayala}}{{}}}
+\bibcite{apon2024analysis}{{2}{2024}{{Apon et~al.}}{{Apon, Notoka, Chang, Ezung, Thong and Walling}}}
+\bibcite{ayalew2005application}{{3}{2005}{{Ayalew and Yamagishi}}{{}}}
+\bibcite{azarafza2021deep}{{4}{2021}{{Azarafza et~al.}}{{Azarafza, Azarafza, Akg{\"u}n, Atkinson and Derakhshani}}}
+\bibcite{chen2017rethinking}{{5}{2017a}{{Chen et~al.}}{{Chen, Papandreou, Schroff and Adam}}}
+\bibcite{chen2017comparative}{{6}{2017b}{{Chen et~al.}}{{Chen, Xie, Wang, Pradhan, Hong, Bui, Duan and Ma}}}
+\bibcite{demir2014landslide}{{7}{2014}{{Demir et~al.}}{{Demir, Aytekin and Akgun}}}
+\bibcite{ding2025multiscale}{{8}{2025}{{Ding et~al.}}{{Ding, Ma, Guo, Chen, Chi, Zhou and Chang}}}
+\bibcite{gariano2016landslides}{{9}{2016}{{Gariano and Guzzetti}}{{}}}
+\bibcite{ghorbanzadeh2022landslide4sense}{{10}{2022}{{Ghorbanzadeh et~al.}}{{Ghorbanzadeh, Xu, Ghamisi, Kopp and Kreil}}}
+\bibcite{hou2025transfer}{{11}{2025}{{Hou et~al.}}{{Hou, Yu, Ge, Yang, Xi, Pang and Wen}}}
+\bibcite{hussain2023deep}{{12}{2023}{{Hussain et~al.}}{{Hussain, Chen, Zheng, Zhou and Daud}}}
+\def\@LN@column{1}
+\bibcite{islam2026dual}{{13}{2026}{{Islam et~al.}}{{Islam, Yin, Islam, Yuan and Dey}}}
+\bibcite{ji2020landslide}{{14}{2020}{{Ji et~al.}}{{Ji, Yu, Shen, Li and Xu}}}
+\bibcite{kaushal2025unveiling}{{15}{2025}{{Kaushal et~al.}}{{Kaushal, Thanveer, Islam, Negi, Dhanshyan, Beetan, Subramanian, Sajinkumar and Yunus}}}
+\bibcite{kirillov2023segment}{{16}{2023}{{Kirillov et~al.}}{{Kirillov, Mintun, Ravi, Mao, Rolland, Gustafson, Xiao, Whitehead, Berg, Lo, Doll{\'a}r and Girshick}}}
+\bibcite{li2025improvedunet}{{17}{2025a}{{Li et~al.}}{{Li, Li, Zhang, Pan, Ding, Wang, Fu and Zhu}}}
+\bibcite{li2025meddeeplab}{{18}{2025b}{{Li et~al.}}{{Li, Zhang, Zhang, Zhu, Yang, Huang, Hu, Hou, Wang and Zhao}}}
+\bibcite{lian2016landslide}{{19}{2016}{{Lian et~al.}}{{Lian, Zeng, Yao, Tang and Chen}}}
+\bibcite{long2015fully}{{20}{2015}{{Long et~al.}}{{Long, Shelhamer and Darrell}}}
+\bibcite{parikh2026conditional}{{21}{2026}{{Parikh et~al.}}{{Parikh, Fan and Wang}}}
+\bibcite{phakdimek2023combination}{{22}{2023}{{Phakdimek et~al.}}{{Phakdimek, Komori and Chaithong}}}
+\bibcite{pourghasemi2013landslide}{{23}{2013}{{Pourghasemi et~al.}}{{Pourghasemi, Jirandeh, Pradhan, Xu and Gokceoglu}}}
+\bibcite{reichenbach2018review}{{24}{2018}{{Reichenbach et~al.}}{{Reichenbach, Rossi, Malamud, Mihir and Guzzetti}}}
+\bibcite{ronneberger2015unet}{{25}{2015}{{Ronneberger et~al.}}{{Ronneberger, Fischer and Brox}}}
+\bibcite{saha2005landslide}{{26}{2005}{{Saha et~al.}}{{Saha, Pal and Behura}}}
+\bibcite{sharma2024artificial}{{27}{2024}{{Sharma et~al.}}{{Sharma, Raj~Chopra, Gajanan~Sapate, Arora, Khalid Imam~Rahmani, Jha, Ahmad, Ezaz~Ahmed, Abdeljaber and Nazeer}}}
+\bibcite{sreelakshmi2026deep}{{28}{2026}{{Sreelakshmi and Chandra}}{{}}}
+\bibcite{tuo2025landslide}{{29}{2025}{{Tuo et~al.}}{{Tuo, Zeng, Wu, Wu, Wang and Zhao}}}
+\bibcite{wang2021application}{{30}{2021}{{Wang et~al.}}{{Wang, Zhuang, Zheng, Fan, Kong and Zhan}}}
+\bibcite{wang2024gdsnet}{{31}{2024}{{Wang et~al.}}{{Wang, Wang, Zheng, Liu, Xia, Guo and Li}}}
+\def\@LN@column{1}
+\bibcite{xi2024samcffnet}{{32}{2024}{{Xi et~al.}}{{Xi, Yu, Ge, Pang, Zhou, Hou, Li, Chen and Dong}}}
+\bibcite{xie2021segformer}{{33}{2021}{{Xie et~al.}}{{Xie, Wang, Yu, Anandkumar, Alvarez and Luo}}}
+\bibcite{zhao2024landslide}{{34}{2024}{{Zhao et~al.}}{{Zhao, Chen, Dou, Liu and Plaza}}}
+\bibcite{zhu2021landslide}{{35}{2021}{{Zhu et~al.}}{{Zhu, Wang, Huang, Li, Chen and Hong}}}
+\csxdef{lastpage}{17}
+\def\@LN@column{1}
+\def\@LN@column{1}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Detailed architecture of TriEncoderCFMNet consisting of triple-stream pyramid encoders, trimodal gated fusion at each scale, auxiliary segmentation head, and conditional flow-matching velocity U-Net. Final prediction combines both paths at evaluation time to generate a landslide susceptibility mask.}}{19}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{19}{Detailed architecture of TriEncoderCFMNet consisting of triple-stream pyramid encoders, trimodal gated fusion at each scale, auxiliary segmentation head, and conditional flow-matching velocity U-Net. Final prediction combines both paths at evaluation time to generate a landslide susceptibility mask}{figure.1}{}}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Training-validation comparison for proposed TriEncoderCFMNet on Landslide4Sense dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs.}}{20}{figure.2}\protected@file@percent }
+\newlabel{fig:l4s_curves}{{2}{20}{Training-validation comparison for proposed TriEncoderCFMNet on Landslide4Sense dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs}{figure.2}{}}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Training-validation comparison for proposed TriEncoderCFMNet on Bijie dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs.}}{21}{figure.3}\protected@file@percent }
+\newlabel{fig:bijie_curves}{{3}{21}{Training-validation comparison for proposed TriEncoderCFMNet on Bijie dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs}{figure.3}{}}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Qualitative segmentation results on Landslide4Sense Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. This benchmark spans multiple countries and landslide types, representing a harder cross-region generalisation challenge than Bijie dataset.}}{22}{figure.4}\protected@file@percent }
+\newlabel{fig:l4s_qual}{{4}{22}{Qualitative segmentation results on Landslide4Sense Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. This benchmark spans multiple countries and landslide types, representing a harder cross-region generalisation challenge than Bijie dataset}{figure.4}{}}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Qualitative segmentation results on Bijie City Landslide Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. Red regions indicate high model confidence for landslide presence; blue indicates background.}}{23}{figure.5}\protected@file@percent }
+\newlabel{fig:bijie_qual}{{5}{23}{Qualitative segmentation results on Bijie City Landslide Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. Red regions indicate high model confidence for landslide presence; blue indicates background}{figure.5}{}}
+\gdef \@abspage@last{25}

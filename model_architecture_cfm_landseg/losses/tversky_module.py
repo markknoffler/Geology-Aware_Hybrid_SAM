@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 
 class TverskyLoss(nn.Module):
-    def __init__(self, alpha: float = 0.3, beta: float = 0.7, smooth: float = 1e-6):
+    def __init__(self, alpha: float = 0.6, beta: float = 0.4, smooth: float = 1e-6):
         super().__init__()
         self.alpha = alpha
         self.beta = beta

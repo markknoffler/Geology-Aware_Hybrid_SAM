@@ -4,11 +4,9 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 import cv2
-import h5py
 import numpy as np
 import random
 import torch
-import torchvision.transforms.functional as TF
 from torch.utils.data import Dataset
 
 EPSILON = 1e-6
@@ -45,15 +43,15 @@ class AugmentTripleStream:
         self, rgb: torch.Tensor, dem: torch.Tensor, ctx: torch.Tensor, y: torch.Tensor
     ):
         if random.random() < self.p:
-            rgb = TF.hflip(rgb)
-            dem = TF.hflip(dem)
-            ctx = TF.hflip(ctx)
-            y = TF.hflip(y)
+            rgb = torch.flip(rgb, dims=[-1])
+            dem = torch.flip(dem, dims=[-1])
+            ctx = torch.flip(ctx, dims=[-1])
+            y = torch.flip(y, dims=[-1])
         if random.random() < self.p:
-            rgb = TF.vflip(rgb)
-            dem = TF.vflip(dem)
-            ctx = TF.vflip(ctx)
-            y = TF.vflip(y)
+            rgb = torch.flip(rgb, dims=[-2])
+            dem = torch.flip(dem, dims=[-2])
+            ctx = torch.flip(ctx, dims=[-2])
+            y = torch.flip(y, dims=[-2])
         if random.random() < self.p:
             rgb = rgb + torch.randn_like(rgb) * 0.05
             ctx = ctx + torch.randn_like(ctx) * 0.05
@@ -93,6 +91,8 @@ class L4STripleStreamDataset(Dataset):
 
     @staticmethod
     def _read_h5(path: Path, key_hint: str):
+        import h5py
+
         with h5py.File(path, "r") as f:
             if key_hint in f:
                 return np.asarray(f[key_hint], dtype=np.float32)

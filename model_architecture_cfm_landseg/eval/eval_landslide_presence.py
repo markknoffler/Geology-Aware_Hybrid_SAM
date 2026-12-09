@@ -55,12 +55,9 @@ def _resolve_code_root() -> Path:
 _CODE_ROOT = _resolve_code_root()
 if str(_CODE_ROOT) not in sys.path:
     sys.path.insert(0, str(_CODE_ROOT))
-_BASELINE = _CODE_ROOT / "ablation_study" / "baseline_models"
-if str(_BASELINE) not in sys.path:
-    sys.path.insert(0, str(_BASELINE))
 
-from common.datasets import build_bijie_split, build_l4s_split
-from common.metrics import (
+from model_architecture_cfm_landseg.data.splits import build_bijie_split, build_l4s_split
+from model_architecture_cfm_landseg.utils.metrics import (
     _binarize,
     _instance_scores,
     _mask_to_instances,
@@ -564,14 +561,15 @@ def parse_args():
     p.add_argument("--l4s-checkpoint", type=Path, default=None)
     p.add_argument("--output-dir", type=Path, default=RESULTS_ROOT)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--val-split-ratio-l4s", type=float, default=0.1)
+    p.add_argument("--train-split-ratio", type=float, default=0.7)
+    p.add_argument("--val-split-ratio", type=float, default=0.2)
     p.add_argument("--resize-to", type=int, default=256)
-    p.add_argument("--batch-size", type=int, default=16)
+    p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--num-workers", type=int, default=4)
     p.add_argument("--device", type=str, default="cuda")
-    p.add_argument("--pyramid-width", type=int, default=64)
+    p.add_argument("--pyramid-width", type=int, default=48)
     p.add_argument("--flow-combine-scale", type=float, default=0.5)
-    p.add_argument("--model-flow-steps", type=int, default=0)
+    p.add_argument("--model-flow-steps", type=int, default=6)
     p.add_argument("--val-infer-flow-steps", type=int, default=-1, help="-1: use checkpoint / model default")
     p.add_argument("--metric-threshold", type=float, default=-1.0, help="-1: read from checkpoint")
     p.add_argument("--min-area", type=int, default=20, help="Min connected-component area (matches training image metrics)")
@@ -594,7 +592,12 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # --- Bijie val ---
-    _, val_bijie_raw, _ = build_bijie_split(args.bijie_root, seed=args.seed)
+    _, val_bijie_raw, _ = build_bijie_split(
+        args.bijie_root,
+        train_ratio=args.train_split_ratio,
+        val_ratio=args.val_split_ratio,
+        seed=args.seed,
+    )
     val_bijie_ds = BijieTripleStreamDataset(val_bijie_raw, resize_to=args.resize_to, transform=None)
     bijie_loader = DataLoader(
         val_bijie_ds,
@@ -632,7 +635,12 @@ def main():
         torch.cuda.empty_cache()
 
     # --- L4S val ---
-    _, val_l4s_ids = build_l4s_split(args.l4s_root, val_ratio=args.val_split_ratio_l4s, seed=args.seed)
+    _, val_l4s_ids, _ = build_l4s_split(
+        args.l4s_root,
+        train_ratio=args.train_split_ratio,
+        val_ratio=args.val_split_ratio,
+        seed=args.seed,
+    )
     val_l4s_ds = L4STripleStreamDataset(args.l4s_root, ids=val_l4s_ids, resize_to=args.resize_to, transform=None)
     l4s_loader = DataLoader(
         val_l4s_ds,

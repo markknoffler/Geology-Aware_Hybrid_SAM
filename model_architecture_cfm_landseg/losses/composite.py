@@ -22,8 +22,8 @@ class TriCFMCompositeLoss(nn.Module):
 
     def __init__(
         self,
-        tversky_alpha: float = 0.3,
-        tversky_beta: float = 0.7,
+        tversky_alpha: float = 0.6,
+        tversky_beta: float = 0.4,
         fm_weight: float = 1.0,
         seg_weight: float = 2.0,
         geo_weight: float = 0.15,

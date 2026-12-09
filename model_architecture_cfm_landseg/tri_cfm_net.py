@@ -20,7 +20,7 @@ class TriEncoderCFMNet(nn.Module):
         ctx_ch: int = 6,
         pyramid_width: int = 48,
         flow_combine_scale: float = 0.5,
-        inference_flow_steps: int = 0,
+        inference_flow_steps: int = 6,
         latent_sigma: float = 4.0,
     ):
         super().__init__()

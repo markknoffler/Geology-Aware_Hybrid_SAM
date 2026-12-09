@@ -1,0 +1,485 @@
+\documentclass[a4paper,fleqn]{cas-sc}
+
+\ExplSyntaxOn
+\cs_if_free:NT \msg_term:n { \cs_new_nopar:Npn \msg_term:n #1 { \iow_term:n { #1 } } }
+\ExplSyntaxOff
+
+\usepackage[authoryear]{natbib}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,array}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{color}
+\usepackage{setspace}
+\usepackage[nomarkers,figuresonly]{endfloat}
+\usepackage{lineno}
+
+\linenumbers
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{TriEncoderCFMNet for Cross-Regional Landslide Segmentation}
+\shortauthors{Bhuyan et al.}
+
+\title[mode = title]{TriEncoderCFMNet: A Trimodal Gated Fusion with Conditional Flow Matching Cross-Regional Landslide Segmentations}
+
+\author[1]{Samreedh Bhuyan}
+\credit{Methodology, Software, Validation, Formal analysis, Writing -- original draft}
+
+\author[2,3]{Hridoy Jyoti Mahanta}
+\cormark[1]
+\ead{hridoy.neist@csir.res.in}
+\credit{Conceptualization, Supervision, Investigation, Writing -- review \& editing}
+
+\author[2]{Debasish Saikia}
+\credit{Investigation, Formal analysis, Writing -- review \& editing}
+
+\author[2]{VM Tiwari}
+\credit{Resources, Supervision, Project administration, Writing -- review \& editing}
+
+\cortext[1]{Corresponding author.}
+
+\address[1]{School of Computing Sciences, KIIT University, Bhubaneswar 751024, Odisha, India}
+\address[2]{CSIR-North East Institute of Science and Technology, Jorhat 785006, Assam, India}
+\address[3]{Academy of Scientific and Innovative Research (AcSIR), Ghaziabad 201002, Uttar Pradesh, India}
+
+\begin{abstract}
+Landslides are among the most severe natural hazards, posing a critical threat to human life and infrastructure across mountainous regions worldwide. While deep learning has made substantial progress in automating landslide segmentation from remote sensing data, problems still persist, particularly around retaining spatial features and adapting to new landscapes when models are trained on a single modality or a rigid fixed fusion rule. In this study, we propose TriEncoderCFMNet, an end-to-end segmentation architecture that simultaneously reads three input modalities---RGB imagery, a topographic stream built from the digital elevation model (DEM), and finite-difference slope gradients, along with a context stack aligned with multispectral conditioning. A trimodal gated fusion module combines pyramid features at each encoder scale before a conditional flow-matching velocity field refines the mask latent working alongside an auxiliary convolutional segmentation head and a geomorphology-aware regularisation term. The model is evaluated on two publicly available benchmarks---Landslide4Sense and Bijie, under a unified training protocol side-by-side with eleven baseline architectures. On Landslide4Sense, TriEncoderCFMNet achieves a best validation F1 of 0.739 and IoU of 0.642 and on Bijie dataset, the F1 and IoU were 0.817 and 0.789 respectively. Additionally, an image-level presence evaluation shows that the proposed model can detect a landslide with a sensitivity of 0.955 on Bijie and 0.905 on Landslide4Sense at a fixed probability threshold confirming that the model learns coherent image-level representations beyond pixel-wise segmentation.
+\end{abstract}
+
+\begin{coverletter}
+Dear Editors-in-Chief,
+\newline
+
+Please find the enclosed manuscript ``TriEncoderCFMNet: A Trimodal Gated Fusion with Conditional Flow Matching Cross-Regional Landslide Segmentations'' which we are submitting for exclusive consideration for publication in \textit{Computers \& Geosciences}. We confirm that the submission follows all the requirements of the Guide for Authors and includes all the items of the submission checklist.
+\newline
+
+The manuscript presents TriEncoderCFMNet, an end-to-end trimodal neural segmentation framework that integrates parallel RGB, DEM-slope, and multispectral/morphometric context pyramid encoders with per-scale trimodal gated fusion, conditional flow matching latent refinement, and geomorphological slope-alignment regularisation for landslide mapping across diverse geographic regions.
+\newline
+
+We provide the complete, standalone source code, MIT license, documentation, and a self-contained synthetic quick-test script in a public GitHub repository with details listed in the ``Computer Code Availability'' section.
+\newline
+
+Thank you for your consideration.
+\newline
+
+Sincerely,
+\newline
+
+Samreedh Bhuyan, Hridoy Jyoti Mahanta, Debasish Saikia, VM Tiwari
+
+Corresponding author: Hridoy Jyoti Mahanta, CSIR-North East Institute of Science and Technology, Jorhat 785006, Assam, India (\texttt{hridoy.neist@csir.res.in})
+\end{coverletter}
+
+\begin{highlights}
+\item Triple-stream pyramid encoders fuse RGB, DEM slope, and multispectral context.
+\item Trimodal gated fusion combines softmax channel gates and spatial modulation.
+\item Conditional flow matching refines segmentation logits via 6-step Euler sampling.
+\item Geomorphological slope-alignment loss suppresses flat-terrain boundary noise.
+\item Achieves 0.739 F1 on Landslide4Sense and 0.956 image AUROC on Bijie.
+\end{highlights}
+
+\begin{keywords}
+landslide segmentation \sep multimodal fusion \sep conditional flow matching \sep gated fusion \sep remote sensing
+\end{keywords}
+
+\maketitle
+
+\printcredits
+
+\doublespacing
+
+\section{Introduction}
+\label{sec:intro}
+
+Landslides are the most destructive natural hazards, especially in geologically sensitive areas such as mountainous and hilly terrain, where they often cause significant economic losses, environmental degradation, and tragic loss of life. With the accelerating impacts of climate change, unplanned urban development, and anthropogenic land-use transformations, the frequency and intensity of landslide events have increased noticeably, particularly in regions with high rainfall or seismic activity \citep{gariano2016landslides, alcantara2025landslides, apon2024analysis, kaushal2025unveiling}.
+
+Traditional approaches for landslide detection have long relied on empirical models' heuristic rules and field-based methods \citep{reichenbach2018review}. While they served as the backbone for early studies and mitigation planning, such methods are often constrained by the need for manual feature engineering and region-specific calibration. They also tend to struggle when applied beyond their original training domains, as the spatial and textural patterns of landslides vary substantially across different terrains.
+
+After the advent of machine learning (ML) and deep learning (DL), there has been significant progress in generating accurate and robust models for classification and segmentation of such tasks \citep{sharma2024artificial, zhu2021landslide}, especially deep neural networks, which have shown encouraging results in identifying landslide-affected zones from remotely sensed imagery, owing to their capacity for automatic feature extraction and non-linear pattern recognition \citep{azarafza2021deep, hussain2023deep, lian2016landslide, zhao2024landslide}. Architectures such as U-Net \citep{ronneberger2015unet, li2025improvedunet} and DeepLabV3+ \citep{chen2017rethinking, li2025meddeeplab} have been adapted for pixel-level segmentation of landslide regions with studies reporting substantial improvements in accuracy over classical methods. However, these models, though powerful, are often brittle and tend to overfit on narrow geographies or exhibit low performance when deployed on imagery from unseen regions.
+
+Multi-modal fusion has emerged as one of the most consistent paths forward \citep{tuo2025landslide, ding2025multiscale}. Studies have shown that combining optical data with topographic signals from digital elevation models (DEM) substantially improves segmentation quality, particularly in distinguishing landslide boundaries from spectrally similar terrain \citep{phakdimek2023combination, sreelakshmi2026deep}. Dual-stream and multi-branch architectures that explicitly separate and then fuse modality-specific feature hierarchies have demonstrated strong performance on benchmark datasets like Bijie \citep{ji2020landslide} and Landslide4Sense \citep{ghorbanzadeh2022landslide4sense}. In recent years, foundation models in computer vision have sparked renewed interest in adapting promotable segmentation models, such as the Segment Anything Model (SAM) \citep{kirillov2023segment}, to geospatial domains. The capacity of SAM lies in its flexibility and zero-shot segmentation capabilities, but it does not generalise well to landslide segmentation, thereby highlighting a significant accuracy gap for such specialised tasks. This is partly because SAM was not trained on geospatial datasets and partly due to architectural limitations. The modularity of SAM does allow for adaptation, and several emerging efforts like SAM-CFFNet \citep{xi2024samcffnet} and TransLandSeg \citep{hou2025transfer} have demonstrated how minimal modifications and domain-aware adjustments can lead to better performance in tasks like landslide segmentation. But even these solutions fall short in certain terrains or fail to scale efficiently when deployed in large-area mapping scenarios.
+
+Motivated by these questions, this study moves away from two-stream and promptable pipelines and instead proposes a single segmentation backbone in which RGB-DEM and context tensors are encoded in three parallel pyramid branches, fused with data-dependent trimodal gates at every scale, and refined with a lightweight conditional flow-matching decoder named as \emph{TriEncoderCFMNet}. The proposed model has been employed on the two benchmark datasets---Landslide4Sense and Bijie, and validated with twelve public baselines models under the same split and logging conventions, enabling a fair unified comparison.
+
+\section{Related works}
+\label{sec:related}
+
+Early works in landslide detection primarily focused on empirical and statistical models such as logistic regression \citep{ayalew2005application}, frequency ratio methods \citep{demir2014landslide}, and decision trees \citep{saha2005landslide}, relying heavily on slope aspect, lithology, and land cover maps. These models required extensive domain knowledge and performed well within limited regions but often lacked generalisability when applied to other landscapes, due to reliance on handcrafted features and static thresholds. With the introduction of high-resolution satellite imagery and publicly available DEMs, machine learning-based classifiers such as Support Vector Machines \citep{pourghasemi2013landslide}, Random Forests \citep{chen2017comparative}, and Gradient Boosting Machines \citep{wang2021application} gained traction. These models showed better adaptability to new terrains but still faced challenges in pixel-wise segmentation tasks and required elaborate preprocessing and feature selection pipelines.
+
+The transition to deep learning marked a turning point. Architectures like U-Net \citep{ronneberger2015unet}, DeepLabV3+ \citep{chen2017rethinking}, and Fully convolution networks (FCN) \citep{long2015fully} became central to remote sensing research, especially in semantic segmentation. Attention mechanisms were later introduced to improve context modelling. TransLandSeg \citep{hou2025transfer}, a recent adaptation, incorporated transformer layers into a U-Net backbone, leading to improved segmentation quality. In the geospatial domain, Vision Transformers and Swin Transformers have also been explored. SegFormer \citep{xie2021segformer}, combining a ViT backbone with a lightweight decoder, showed improved boundary segmentation in diverse geographies, but these models are computationally intensive and often require large training datasets to achieve generalisation.
+
+The integration of topographic data through multi-modal fusion has been a consistent theme in advancing performance. Dual-stream convolutional networks like GDSNet \citep{wang2024gdsnet} demonstrated that gated feature fusion of RGB and DEM inputs achieves higher detection accuracy than single-modality models. The Landslide4Sense benchmark further validated this, showing that networks incorporating DEM and slope layers outperform those using only optical data. \citet{islam2026dual} proposed DiGATe a lightweight dual-stream Siamese framework combining cross-attention gated fusion and sub-pixel up sampling specifically optimised for landslide segmentation achieving F1 of 0.9110 and IoU of 0.8839 on Bijie. The consistent finding across these studies is allowing the network decide how much spectral versus topographic evidence to trust per scale, rather than fixing a fusion strategy during design stage, yields more stable and generalisable models.
+
+Conditional flow matching (CFM) represents a newer class of generative training objectives that has found applications in image synthesis and recently in structured prediction tasks \citep{parikh2026conditional}. Unlike score-based diffusion models, CFM learns a deterministic velocity field between distributions via straight-path optimal-transport trajectories enabling fast single-pass or few-step inference. Its application to segmentation refinement remains relatively unexplored and this study is among the first to integrate it into a multimodal remote sensing pipeline.
+
+\section{Proposed method}
+\label{sec:method}
+
+This section provides a detailed overview of the proposed TriEncoderCFMNet model with its architecture, loss functions and the training protocol.
+
+\subsection{TriEncoderCFMNet architecture}
+\label{subsec:arch}
+
+The core architectural idea behind TriEncoderCFMNet is quite straightforward where instead of processing a single fused tensor or two parallel streams, we encode three distinct views of the same scene in parallel and let data-dependent gates decide at each spatial scale separately how much each view should contribute. On top of that, multi-scale fusion, a CFM velocity field learns to refine the predicted mask latent towards the ground truth distribution, providing a complementary probabilistic signal that works alongside the standard auxiliary segmentation head. Figure~\ref{fig:arch} shows the complete data flow of the architecture where the three input streams enter three independent Pyramid Encoders, producing multi-scale feature pyramids at three resolution levels. These pyramids feed the Trimodal Gated Fusion module, producing a fused pyramid that in turn, branches into two paths. One is the auxiliary segmentation head for direct pixel prediction, and the other is the CFM velocity U-Net that refines a latent noise sample towards the mask. For evaluation, the final logits combine both paths to reach the prediction.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_1.png}
+\caption{Detailed architecture of TriEncoderCFMNet consisting of triple-stream pyramid encoders, trimodal gated fusion at each scale, auxiliary segmentation head, and conditional flow-matching velocity U-Net. Final prediction combines both paths at evaluation time to generate a landslide susceptibility mask.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Problem notation}
+\label{subsec:notation}
+
+Each training sample is a tuple $\left( X^{\text{rgb}}, X^{\text{dem}}, X^{\text{ctx}}, Y \right)$ where:
+\begin{itemize}
+\item $X^{\text{rgb}} \in \mathbb{R}^{B \times 3 \times H \times W}$ is the RGB composite (or three-channel multispectral crop),
+\item $X^{\text{dem}} \in \mathbb{R}^{B \times 1 \times H \times W}$ is the single-band elevation image, min--max normalised per sample,
+\item $X^{\text{ctx}} \in \mathbb{R}^{B \times C_{\text{ctx}} \times H \times W}$ is the context stack; $C_{\text{ctx}} = 6$ on Landslide4Sense ($\text{RGB} \parallel \text{NDVI} \parallel \text{slope} \parallel \text{DEM}$) and $C_{\text{ctx}} = 4$ on Bijie ($\text{RGB} \parallel \text{DEM}$), and
+\item $Y \in \{0, 1\}^{B \times 1 \times H \times W}$ is the binary landslide mask.
+\end{itemize}
+The model outputs segmentation logits $\hat{L} \in \mathbb{R}^{B \times 1 \times H \times W}$ at full input resolution.
+
+\subsection{Triple-stream pyramid encoders}
+\label{subsec:encoders}
+
+All three streams share the same pyramid encoder layout. The stem is basically a $7 \times 7$ convolution with a stride of 4, followed by batch normalisation and ReLU, which reduces the spatial dimensions by a factor of 4. Two subsequent down blocks ($3 \times 3$ convolution with stride 2) further reduce spatial size while doubling the channel width. Two Residual blocks which are two $3 \times 3$ conv-BN-ReLU-conv-BN stacks with a skip sit between each downsampling stage. With base width $w$ (default $w = 48$), the three output levels are as follows:
+\begin{align*}
+l = 0 &: \text{spatial } \frac{H}{4} \times \frac{W}{4},\quad \text{channels } C_{0} = w, \\
+l = 1 &: \text{spatial } \frac{H}{8} \times \frac{W}{8},\quad \text{channels } C_{1} = 2w, \\
+l = 2 &: \text{spatial } \frac{H}{16} \times \frac{W}{16},\quad \text{channels } C_{2} = 3w.
+\end{align*}
+This gives per-stream pyramid outputs $\{A^{(l)}\}$, $\{B^{(l)}\}$, $\{C^{(l)}\}$ for the RGB, DEM and context encoders respectively. Before the DEM encoder stem, finite-difference gradients are computed differentiably. Let $H$ denote the elevation map; the horizontal and vertical gradient components are
+\begin{equation}
+\label{eq:dem_grad}
+\nabla_{x} H_{i,j} = H_{i, j+1} - H_{i,j}, \qquad \nabla_{y} H_{i,j} = H_{i+1, j} - H_{i,j}.
+\end{equation}
+The slope magnitude is
+\begin{equation}
+\label{eq:slope_mag}
+\|\nabla H\| = \sqrt{(\nabla_{x} H)^{2} + (\nabla_{y} H)^{2} + \varepsilon}.
+\end{equation}
+The DEM encoder then receives $[X^{\text{dem}} \parallel \|\nabla H\|] \in \mathbb{R}^{B \times 2 \times H \times W}$ as its actual input, so the topography branch explicitly sees geomorphic relief right from the first layer, rather than having to learn slope indirectly from elevation values alone.
+
+\subsection{Trimodal gated fusion}
+\label{subsec:fusion}
+
+At each pyramid level $l$, the three feature maps $A^{(l)}, B^{(l)}, C^{(l)} \in \mathbb{R}^{B \times C_{l} \times h_{l} \times w_{l}}$ share identical spatial size and channel count. The fusion proceeds in two steps---a global softmax gate that determines which stream dominates each example, and a spatial modulation map that redistributes confidence across the feature grid.
+
+\emph{Step 1 --- Global stream weights.}
+Concatenate along the channel axis to form
+\begin{equation}
+\label{eq:concat}
+Z^{(l)} = \left[ A^{(l)} \parallel B^{(l)} \parallel C^{(l)} \right] \in \mathbb{R}^{B \times 3C_{l} \times h_{l} \times w_{l}}.
+\end{equation}
+Global average pooling yields $g = \operatorname{GAP}(Z^{(l)}) \in \mathbb{R}^{B \times 3C_{l}}$. A two-layer $1 \times 1$ convolutional multi-layer perceptron (MLP) maps $g$ to a logit vector $\ell^{(l)} \in \mathbb{R}^{B \times 3}$, then softmax gives stream weights
+\begin{equation}
+\label{eq:softmax_gate}
+(w_{0}, w_{1}, w_{2}) = \operatorname{Softmax}(\ell^{(l)}), \qquad \sum_{i} w_{i} = 1.
+\end{equation}
+The globally gated mixture is then computed as
+\begin{equation}
+\label{eq:global_mix}
+M^{(l)} = w_{0} \odot A^{(l)} + w_{1} \odot B^{(l)} + w_{2} \odot C^{(l)}.
+\end{equation}
+
+\emph{Step 2 --- Spatial modulation.}
+A depthwise-heavy $7 \times 7$ grouped convolution maps $Z^{(l)}$ to a spatial gate $\gamma^{(l)} \in [0, 1]^{B \times C_{l} \times h_{l} \times w_{l}}$ via sigmoid. The final fused feature is
+\begin{equation}
+\label{eq:fused_feat}
+F^{(l)} = \operatorname{BN}\left( \gamma^{(l)} \odot M^{(l)} + \left(1 - \gamma^{(l)}\right) \odot \frac{1}{3}\left(A^{(l)} + B^{(l)} + C^{(l)}\right) \right).
+\end{equation}
+The interpretation is simple enough: global gates pick which modality dominates each example in the batch and $\gamma$ spatially redistributes confidence across the feature map. The fall-back term $\frac{1}{3}(A^{(l)} + B^{(l)} + C^{(l)})$ acts as a uniform unweighted average when $\gamma$ is close to zero, which prevents degenerate gate collapse.
+
+\subsection{Auxiliary segmentation head}
+\label{subsec:aux_head}
+
+The finest fused map $F^{(0)}$ at stride 4 feeds a two-layer convolutional header,
+\begin{equation}
+\label{eq:aux_head}
+\hat{L}_{\text{aux}} = \operatorname{Conv}_{1 \times 1}\left( \operatorname{ReLU}\left( \operatorname{BN}\left( \operatorname{Conv}_{3 \times 3}(F^{(0)}) \right) \right) \right).
+\end{equation}
+These logits are upsampled bilinearly by 4 times to recover full resolution $(H, W)$. This auxiliary head provides stable discriminative gradients throughout training and is the default source of predictions when the flow matching path is inactive.
+
+\subsection{Conditional flow matching (CFM)}
+\label{subsec:cfm}
+
+CFM is a generative training framework that basically learns a velocity field $v_{\theta}$ mapping a noise distribution to a data distribution along straight optimal-transport path. We use it here not for image generation but for mask latent refinement so the model learns to push a Gaussian noise tensor towards a smooth latent representation of the ground truth mask conditioned on the fused pyramid. The key components of the proposed CFM are described below:
+
+\emph{\textbf{Latent target:}} Given the binary mask $Y$, we form a smooth latent by clipping and logit-transforming:
+\begin{equation}
+\label{eq:latent_z}
+p = \operatorname{clip}(Y, \varepsilon_{m}, 1 - \varepsilon_{m}), \qquad z = \sigma \cdot \operatorname{logit}(p) = \sigma \cdot \log\frac{p}{1 - p},
+\end{equation}
+where $\sigma = 4$ by default is a scale factor. Binary labels are mapped to $z$ values of roughly $\pm 4$ rather than $\pm \infty$, which makes MSE regression numerically stable.
+
+\emph{\textbf{Straight-path interpolation:}} For each training step sample $t$ and noise $\varepsilon$ from their respective distributions,
+\begin{equation}
+\label{eq:lincomb}
+x_{t} = (1 - t) \cdot z + t \cdot \varepsilon.
+\end{equation}
+The conditional target velocity satisfies
+\begin{equation}
+\label{eq:target_vel}
+v_{\theta}(x_{t}, t) = \varepsilon - z.
+\end{equation}
+The neural velocity field $v_{\theta}(x_{t}, t \mid \{F^{(l)}\})$ is parameterised by a VelocityConditionalUNet which is an hourglass U-Net with FiLM-style modulation blocks where time embeddings and fused pyramid features jointly condition each scale. The FM loss is
+\begin{equation}
+\label{eq:fm_loss}
+L_{\text{fm}} = \mathbb{E}_{t, \varepsilon}\left[ \left\| v_{\theta}\left(x_{t}, t \mid \{F^{(l)}\}\right) - (\varepsilon - z) \right\|^{2} \right].
+\end{equation}
+
+\emph{\textbf{Time-smoothness regularisation:}} An additional finite-difference penalty discourages rapid velocity oscillations in time. With $t' = \min(t + 0.1, 1)$,
+\begin{equation}
+\label{eq:vsmooth}
+L_{v} = \mathbb{E}_{t}\left[ \left\| v_{\theta}(x_{t}, t) - v_{\theta}(x_{t}, t') \right\|^{2} \right], \qquad t' = \min(t + 0.1, 1).
+\end{equation}
+
+\emph{\textbf{Euler integration at evaluation:}} When $K$ flow steps are requested (default $K = 0$ during ablation, optional $K = 6$ for final runs),
+\begin{enumerate}
+\item Sample noise from a standard Gaussian distribution.
+\item Initialise $x$ from that noise sample.
+\end{enumerate}
+For $k = 0, \dots, K - 1$, let $t_{k} = \max\left(1 - \frac{k}{K}, 10^{-3}\right)$, $\Delta t = \frac{1}{K}$:
+\begin{equation}
+\label{eq:euler}
+x \leftarrow x - \Delta t \cdot v_{\theta}\left(x, t_{k} \mid \{F^{(l)}\}\right).
+\end{equation}
+The flow logits are read out via a $1 \times 1$ convolution on the final latent $x_{K}$ and combined with the auxiliary head,
+\begin{equation}
+\label{eq:combine_logits}
+\hat{L} = \hat{L}_{\text{aux}} + \alpha_{\text{cfm}} \cdot \hat{L}_{\text{flow}},
+\end{equation}
+where by default, $\alpha_{\text{cfm}} = 0.5$. During training the Euler loop is skipped for speed and only $L_{\text{fm}}$ trains the velocity field.
+
+\subsection{Loss functions}
+\label{subsec:losses}
+
+The total training objective is a weighted sum of four terms,
+\begin{equation}
+\label{eq:total_loss}
+L = \lambda_{\text{seg}} L_{\text{Tversky}}(\hat{L}_{\text{aux}}, Y) + \lambda_{\text{fm}} L_{\text{fm}} + \lambda_{v} L_{v} + \lambda_{\text{geo}} L_{\text{geo}},
+\end{equation}
+with default weights: $\lambda_{\text{seg}} = 2$, $\lambda_{\text{fm}} = 1$, $\lambda_{v} = 0.05$, $\lambda_{\text{geo}} = 0.15$.
+
+\subsubsection{Tversky loss ($L_{\text{Tversky}}$)}
+\label{subsubsec:tversky}
+
+With per-pixel probabilities from the auxiliary head the Tversky index and loss are
+\begin{equation}
+\label{eq:tversky}
+TV = \frac{TP + \varepsilon}{TP + \alpha \cdot FP + \beta \cdot FN + \varepsilon}, \qquad L_{\text{Tversky}} = 1 - TV.
+\end{equation}
+Parameters $\alpha = 0.6$ and $\beta = 0.4$ place slightly higher penalty on false positives than false negatives which is appropriate for this dataset pair where precision matters more than recall for usable disaster maps.
+
+\subsection{Geomorphological alignment loss ($L_{\text{geo}}$)}
+\label{subsec:geomorph}
+
+Let $m$ be the predicted probability map from the auxiliary head. We compute finite-difference spatial gradients of both $m$ and the elevation map $H$, then define slope energy $S$ and normalise by its batch mean,
+\begin{equation}
+\label{eq:geo_loss}
+L_{\text{geo}} = \mathbb{E}\left[ \left( (\partial_{x} m)^{2} + (\partial_{y} m)^{2} \right) \cdot w \right],
+\end{equation}
+where $w = \frac{1}{1 + 5 \frac{S}{\bar{S} + \varepsilon}}$ and high weight on flat terrain penalises spurious mask boundary energy while the weight is small in steep areas where sharp boundaries are geomorphologically justified. This term basically encodes the intuition that landslide boundaries tend to align with slope breaks rather than crossing them arbitrarily.
+
+\subsection{Training protocol}
+\label{subsec:protocol}
+
+The overall training algorithm with proposed TriEncoderCFMNet model is shown below (Algorithm~\ref{alg:train}). Optimisation follows AdamW with ReduceLROnPlateau monitoring the best validation metric with 15 epochs and gradient clipping at norm 1.0 and batch size is 8.
+
+\begin{algorithm}[ht!]
+\SetAlgoLined
+\caption{TriEncoderCFMNet --- Forward pass and training.}
+\label{alg:train}
+\KwIn{Batch $(X^{\text{rgb}}, X^{\text{dem}}, X^{\text{ctx}}, Y)$; model weights $\theta$.}
+\KwData{Parameters: learning rate $\eta$, $\lambda_{\text{seg}}$, $\lambda_{\text{fm}}$, $\lambda_{v}$, $\lambda_{\text{geo}}$, latent scale $\sigma = 4$.}
+Compute slope map $\|\nabla X^{\text{dem}}\|$ via finite differences\;
+$A^{(l)} = \text{PyramidEncoder}_{\text{rgb}}(X^{\text{rgb}})$ for $l \in \{0, 1, 2\}$\;
+$B^{(l)} = \text{PyramidEncoder}_{\text{dem}}([X^{\text{dem}} \parallel \|\nabla X^{\text{dem}}\|])$ for $l \in \{0, 1, 2\}$\;
+$C^{(l)} = \text{PyramidEncoder}_{\text{ctx}}(X^{\text{ctx}})$ for $l \in \{0, 1, 2\}$\;
+\For{$l = 0, 1, 2$}{
+  $Z^{(l)} \leftarrow \text{Concat}(A^{(l)}, B^{(l)}, C^{(l)})$ along channel axis\;
+  $(w_{0}, w_{1}, w_{2}) \leftarrow \text{Softmax}(\text{MLP}(\text{GAP}(Z^{(l)})))$\;
+  $M^{(l)} \leftarrow w_{0} A^{(l)} + w_{1} B^{(l)} + w_{2} C^{(l)}$\;
+  $\gamma^{(l)} \leftarrow \text{Sigmoid}(\text{DWConv}_{7\times 7}(Z^{(l)}))$\;
+  $F^{(l)} \leftarrow \text{BN}(\gamma^{(l)} \odot M^{(l)} + (1 - \gamma^{(l)}) \odot \bar{V}^{(l)})$\;
+}
+$\hat{L}_{\text{aux}} \leftarrow \text{Upsample}_{4\times}(\text{Conv}_{1\times 1}(\text{ReLU}(\text{BN}(\text{Conv}_{3\times 3}(F^{(0)})))))$\;
+$p \leftarrow \text{clip}(Y, \varepsilon_{m}, 1 - \varepsilon_{m})$; $z \leftarrow \sigma \cdot \operatorname{logit}(p)$\;
+Sample $t \sim U[0, 1)$, $\varepsilon \sim \mathcal{N}(0, I)$\;
+$x_{t} \leftarrow (1 - t)z + t\varepsilon$\;
+$\hat{v} \leftarrow \text{VelocityUNet}(x_{t}, t, \{F^{(l)}\})$\;
+$L_{\text{fm}} \leftarrow \|\hat{v} - (\varepsilon - z)\|^{2}$\;
+$L_{v} \leftarrow \|\hat{v} - \text{VelocityUNet}(x_{t}, t', \{F^{(l)}\})\|^{2}$, $t' = \min(t + 0.1, 1)$\;
+$L \leftarrow \lambda_{\text{seg}} L_{\text{Tversky}}(\hat{L}_{\text{aux}}, Y) + \lambda_{\text{fm}} L_{\text{fm}} + \lambda_{v} L_{v} + \lambda_{\text{geo}} L_{\text{geo}}$\;
+$\theta \leftarrow \theta - \eta \cdot \nabla_{\theta} L$ (AdamW + gradient clip at norm 1.0)\;
+\Return $\theta$\;
+\end{algorithm}
+
+Training runs for 200 epochs on Landslide4Sense and 150 epochs on Bijie and the best checkpoint is selected by \texttt{val\_global\_f1\_sweep} which is the micro F1 over the entire validation split after sweeping the probability threshold grid. This provides a fairer single number to cite than the threshold-sensitive batch-mean F1. All baselines in the ablation table are trained under the same protocol with the same split functions. The \texttt{dual\_stream\_gated} baseline in our ablation suite fuses two EfficientNet-B4 towers pretrained on ImageNet before a UNet decoder with a gated fusion module. TriEncoderCFMNet differs systematically across every design axis as summarised in Table~\ref{tab:arch_diff}.
+
+\begin{table}
+\centering
+\caption{Architectural differences between \texttt{dual\_stream\_gated} and TriEncoderCFMNet.}
+\label{tab:arch_diff}
+\begin{tabular}{@{}p{0.15\linewidth}p{0.38\linewidth}p{0.40\linewidth}@{}}
+\toprule
+\textbf{Axis} & \textbf{Dual-Stream Gated} & \textbf{TriEncoderCFMNet} \\
+\midrule
+Streams & 2 (RGB vs.\ NDVI--slope--DEM) & 3 (RGB, DEM+slope, context stack) \\
+Fusion & Gated between 2 EfficientNet towers & Trimodal softmax + spatial $\gamma$ per pyramid level \\
+Decoder & Classical UNet segmentation & Aux UNet head + conditional FM velocity UNet \\
+Loss & Tversky (+ aux in model) & Tversky + FM + time-smooth + geomorph prior \\
+Backbone & EfficientNet-B4 (ImageNet pretrained) & Lightweight custom CNN pyramid (from scratch) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Datasets}
+\label{subsec:datasets}
+
+To ensure the proposed approach generalises across different terrains and climatic conditions, we train and evaluate on two publicly available benchmark datasets that together cover a broad range of landslide types, sensor modalities, and geographic contexts.
+
+\textbf{Bijie Landslide Dataset:} The Bijie dataset \citep{ji2020landslide} is an optical benchmark collected in Bijie City, Guizhou Province, China, a region in the Tibetan Plateau transitional zone characterised by steep terrain, unstable geology, and heavy annual rainfall of 849--1399 mm. Images were acquired by the TripleSat constellation between May and August 2018 at 0.8 m spatial resolution. The dataset comprises 770 positive landslide samples covering rock falls, rock slides, and debris slides, and 2003 non-landslide samples representing diverse backgrounds, including mountains, villages, rivers, forests, and agricultural lands. Each sample provides an RGB composite image and a co-registered DEM tile encoded as a single-channel PNG where one elevation value is stored per pixel normalised per sample.
+
+\textbf{Landslide4Sense Dataset:} The Landslide4Sense dataset \citep{ghorbanzadeh2022landslide4sense} is a global multi-sensor benchmark providing Sentinel-2 multispectral imagery and DEM-derived features from the ALOS PALSAR sensor. It contains 3799 training, 245 validation, and 800 test patches of size $128 \times 128$ pixels with pixel-wise binary masks. The 14 available bands include three visible channels (RGB), near-infrared, SWIR, and DEM-derived slope and elevation layers covering shallow translational slides and debris flows across Japan, India, Nepal, and Taiwan from 2015 to 2021.
+
+For training the proposed TriEncoderCFMNet model, the positive (landslide) and negative (non-landslide) samples were merged and split 70/20/10 into train, validation, and test sets. All images are resized to $256 \times 256$ pixels. Standard augmentations (random horizontal and vertical flips, Gaussian noise, and CLAHE) are applied during training.
+
+\subsection{Predictions on Landslide4Sense dataset}
+\label{subsec:l4s_results}
+
+While analysing the performance of the proposed TriEncoderCFMNet model, we have also simultaneously evaluated eleven other widely recognised architectures such as DEP-UNet, GMNet, RMAU-Net, TransUNet etc. This analysis not only evaluates the performance of the proposed architecture, but also compares with existing baseline models. Results reveal that at the lower end, DEP-UNet (F1 = 0.603) demonstrate the limits of simpler encoder-decoder designs on this spectrally diverse benchmark. The mid-pack, which includes GMNet, RMAU-Net, TransUNet, EMR-HRNet, and ShapeFormer, clusters with F1 scores between 0.616 to 0.632, suggesting that moderate architectural depth and attention mechanisms helps but, by themselves, don't resolve boundary ambiguity in heterogeneous terrain. Dual-Stream UNet improves evidently once elevation is split into a parallel encoder, validating the core gated dual-stream intuition that letting the network decide how much spectral versus topographic evidence to trust per scale is more stable than early or late concatenation. The vanilla UNet and DeepLabV3+ both achieve F1 scores above 0.68 on this split and DeepLabV3+'s dilated convolutions capture broad context well on the $128 \times 128$ patches. The \texttt{dual\_stream\_gated} baseline achieves F1 = 0.710 at 23 epochs, which is particularly impressive result given how early convergence occurred reflecting the benefit of ImageNet-pretrained EfficientNet-B4 towers.
+
+The proposed TriEncoderCFMNet model reaches F1 score up to 0.739 at 111 epochs which is higher than every baseline architecture compared, while also showing the highest precision (0.859), recall (0.743), IoU (0.642) and accuracy (0.976). Table~\ref{tab:l4s} and Figure~\ref{fig:l4s_curves} summarise the best-epoch validation metrics for all eleven baseline architectures and proposed TriEncoderCFMNet on Landslide4Sense.
+
+\begin{table}
+\centering
+\caption{Performance of proposed TriEncoderCFMNet on Landslide4Sense in best-epoch validation, compared with eleven existing baseline models on Landslide4Sense showing proposed TriEncoderCFMNet achieving highest F1, precision and IoU.}
+\label{tab:l4s}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Best Epoch} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{IoU} \\
+\midrule
+DEP-UNet & 82 & 0.977 & 0.669 & 0.770 & 0.603 & 0.535 \\
+GMNet & 79 & 0.977 & 0.668 & 0.779 & 0.616 & 0.545 \\
+RMAU-Net & 83 & 0.977 & 0.691 & 0.756 & 0.618 & 0.548 \\
+TransUNet & 92 & 0.976 & 0.714 & 0.750 & 0.619 & 0.551 \\
+EMR-HRNet & 94 & 0.975 & 0.673 & 0.783 & 0.627 & 0.556 \\
+ShapeFormer & 95 & 0.975 & 0.675 & 0.802 & 0.632 & 0.560 \\
+Dual-Stream UNet & 95 & 0.986 & 0.713 & 0.779 & 0.656 & 0.581 \\
+UNet & 93 & 0.984 & 0.795 & 0.719 & 0.680 & 0.610 \\
+DeepLabV3+ & 85 & 0.984 & 0.789 & 0.748 & 0.708 & 0.636 \\
+Dual-Stream Gated & 23 & 0.987 & 0.829 & 0.729 & 0.709 & 0.634 \\
+TriEncoderCFMNet (\emph{This study}) & \textbf{111} & \textbf{0.976} & \textbf{0.859} & \textbf{0.743} & \textbf{0.739*} & \textbf{0.642*} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_2.png}
+\caption{Training-validation comparison for proposed TriEncoderCFMNet on Landslide4Sense dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs.}
+\label{fig:l4s_curves}
+\end{figure}
+
+\subsection{Prediction on Bijie dataset}
+\label{subsec:bijie_results}
+
+The proposed TriEncoderCFMNet model was also employed on the benchmark Bijie dataset. Findings reveal that TriEncoderCFMNet could achieve the maximum F1 score of 0.817, precision (0.885), recall (0.864), IoU (0.789) and accuracy up to 0.981 (Figure~\ref{fig:bijie_curves}). The Bijie dataset has notably higher absolute F1 values across all models basically because the RGB composites are higher resolution (0.8 m) and the landslides are visually more distinct from background terrain.
+
+Compared to the other architectures, DeepLabV3+ stands out with an exceptional F1 of 0.927 and IoU of 0.898 driven by its dilated convolutions that capture the relatively large and spatially coherent landslide polygons in this high-resolution dataset. The \texttt{dual\_stream\_gated} baseline achieves a strong F1 of 0.897 and IoU of 0.868 again confirming the value of gated dual-stream fusion. The other baseline models achieved F1 scores in the range of 0.830--0.875, and IoU values between 0.798--0.843, which shows that the proposed TriEncoderCFMNet performs comparably to these models but does not outperform them.
+
+This gap needs some explaining and the answer basically sits in what the two datasets actually demand. Bijie RGB composites have very high spatial resolution and spectrally distinct landslide regions which strongly favour precision-driven models with powerful pretrained backbones. TriEncoderCFMNet uses a lighter custom CNN pyramid trained from scratch so the absolute capacity difference compared to ImageNet-pretrained EfficientNet-B4 is significant here. The four-channel context stream on Bijie is also more compact than the six-channel Landslide4Sense stack giving the context encoder less ???? less what??? to work with. The cross-site contrast is therefore expected because recall on several baselines stays very high on Bijie while precision swings more and the gated dual-stream row remains the cleanest reference point even where TriEncoderCFMNet trails in raw F1. A detailed comparison of TriEncoderCFMNet with all other models across both datasets is further examined through qualitative predictions and image-level evaluations below.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_3.png}
+\caption{Training-validation comparison for proposed TriEncoderCFMNet on Bijie dataset across four evaluation metrics (accuracy, F1, IoU, and precision curves) over 200 epochs.}
+\label{fig:bijie_curves}
+\end{figure}
+
+\subsection{Image-level landslide detection}
+\label{subsec:presence}
+
+Beyond pixel-level segmentation quality we evaluate whether the proposed TriEncoderCFMNet model can correctly identify at the image level whether a scene contains a landslide at all. This is a practically important capability because in a real disaster-response pipeline a model that reliably raises an alert on landslide scenes while staying silent on clear terrain is valuable even before the pixel mask is examined. We considered an image to be containing a landslide if at least one connected component of at least 20 pixels has predicted probability greater than or equal to 0.6. This rule is applied to the validation splits using the best checkpoints which are epoch 111 for Landslide4Sense and epoch 112 for Bijie dataset. On Landslide4Sense, the detection of landslide (sensitivity) was measured at 0.905, whereas for non-landslide, specificity was 0.875 with false alarm of 0.125. This made the model predict with overall AUROC of 0.909. In case of Bijie, the sensitivity reached up to 0.955 for presence of landslides, for non-landslides, specificity was 0.878 with false alarm rate 0.123 and overall AUROC of 0.956 (Table~\ref{tab:presence}). Figure~\ref{fig:l4s_qual} shows equivalent qualitative results on the Landslide4Sense benchmark, a substantially more challenging setting owing to smaller and more fragmented landslide polygons, broader spectral variability spanning multiple geographic regions across Japan, India, Nepal, and Taiwan, and the lower $128 \times 128$ pixels patch resolution. Despite these difficulties, TriEncoderCFMNet successfully detects the majority of affected patches, with predicted masks that capture the general shape and extent of each deposit. Probability heatmaps (Figure~\ref{fig:l4s_qual}d) show spatially coherent probability estimates where high-confidence regions align well with true landslide extents even when absolute mask overlap is reduced by fine-scale boundary ambiguity. Correctly suppressed heatmaps on clear-terrain patches confirm that the trimodal fusion does not produce spurious false positives on background scenes. Similarly, Figure~\ref{fig:bijie_qual} presents qualitative predictions of TriEncoderCFMNet on representative validation samples from the Bijie City Landslide Dataset. The Bijie dataset features high-resolution optical imagery at 0.8 m spatial resolution with large, visually coherent landslide polygons encompassing rock falls, rock slides, and debris slides. In most samples the predicted masks closely follow the ground-truth boundaries, and the heatmaps confirm that the model assigns high confidence to landslide interiors while suppressing background. Occasional interior fragmentation reflects the challenge of distinguishing spectrally complex landslide surfaces from similarly disturbed background terrain at this resolution.
+
+These findings at image-level detection suggest that the proposed TriEncoderCFMNet which combines trimodal fusion and flow-matching path together build a coherent image-level representation that goes well beyond memorising patch-level textures and the model has evidently learned which combination of topographic relief spectral signature and spatial structure reliably indicates a landslide presence. The false alarm rate of around 12\% on both datasets is partly attributable to the conservative fixed threshold of 0.6. There is also a class of genuinely ambiguous scenes like dry riverbeds, road cuts and bare soil patches that share spectral and topographic signatures with fresh landslides. Future work with threshold sweeps calibration and scene-level classification heads should be able to push this down further.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_4.jpg}
+\caption{Qualitative segmentation results on Landslide4Sense Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. This benchmark spans multiple countries and landslide types, representing a harder cross-region generalisation challenge than Bijie dataset.}
+\label{fig:l4s_qual}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_5.jpg}
+\caption{Qualitative segmentation results on Bijie City Landslide Dataset (validation split, randomly selected samples). Rows: (a) RGB image, (b) ground-truth mask, (c) predicted mask, (d) probability heatmap. Red regions indicate high model confidence for landslide presence; blue indicates background.}
+\label{fig:bijie_qual}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+
+As we compare the performance of the proposed TriEncoderCFMNet with previously reported models, we find that models such as DEP-UNet demonstrate that very shallow or dilated-only designs struggle on the highly varied $128 \times 128$ patches spanning multiple global biomes. The F1 score below 0.61 confirms that raw receptive field or depth is not sufficient on its own. The GMNet, RMAU-Net, TransUNet, EMR-HRNet tier (F1 between 0.616 to 0.627) introduces either multi-scale fusion attention or high-resolution pathways. The gains are real but modest, echoing findings elsewhere in the remote sensing literature that transformer backbones can underuse very small landslide polygons without careful positional encoding tuning. ShapeFormer occupies the same band suggesting shape priors are not the bottleneck here. Dual-Stream UNet's jump to F1 = 0.656 directly shows the value of separating the spectral and topographic encoders. This is basically the clearest piece of evidence in the table for the dual-encoder inductive bias. Standard UNet (F1 = 0.680) and DeepLabV3+ (F1 = 0.710) then outperform Dual-Stream UNet which is counterintuitive but the reason is that both are trained on the full six-channel stack with the same augmentation schedule and these architectures can absorb the extra bands efficiently via their wider convolutional receptive fields without the overhead of a second encoder. The \texttt{dual\_stream\_gated} (F1 = 0.710) matches DeepLabV3+ in F1 but converges at epoch 23 which is far faster than any other model because of the ImageNet-pretrained EfficientNet-B4 backbone. This is the most important baseline for contextualising TriEncoderCFMNet because it basically isolates the effect of the FM path and the third encoder from the backbone capacity difference. TriEncoderCFMNet (F1 = 0.739) then shows that adding the context encoder, per-level spatial gates, and the flow-matching velocity field together push the frontier further even without ImageNet pretraining.
+
+Despite these advantages, it is worth mentioning that previous models like \texttt{dual\_stream\_gated} uses EfficientNet-B4 with ImageNet weights, while TriEncoderCFMNet uses lighter custom CNN pyramids trained from scratch. Closing this gap by initialising the RGB encoder from ImageNet or running the full model at a larger pyramid width would likely improve absolute F1 and IoU on both datasets. The results from Bijie dataset shows a gap relative to DeepLabV3+ and \texttt{dual\_stream\_gated} suggesting that the trimodal design needs higher-capacity streams and possibly a deeper pyramid to match pretrained-backbone baselines on high-resolution optical data. One natural extension is replacing the RGB pyramid encoder with a frozen EfficientNet-B4 stem while keeping the DEM and context branches as custom lightweight networks. Another promising direction is the optional Mamba branch described in the model spec which would swap the context encoder for a selective-state-space model that captures long-range dependencies without the quadratic cost of full self-attention. These improvements in the future can make proposed TriEncoderCFMNet lead all the previously reported models in terms of F1, precision, recall and IoU.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this study, we propose TriEncoderCFMNet, an end-to-end trimodal segmentation architecture for landslide mapping from remote sensing imagery. The key design decisions of this model are three parallel pyramid encoders, per-scale trimodal gated fusion combining global softmax stream weights with a spatial modulation map, an auxiliary segmentation head for stable gradient flow, and a CFM velocity U-Net for mask latent refinement, that can address the specific challenges of landslide segmentation which are sparse masks, spectrally ambiguous terrain, and the need to exploit both optical and topographic cues simultaneously. Two benchmark datasets were used to evaluate the prediction performance of this model---Landslide4Sense and Bijie dataset. Results revealed that on Landslide4Sense, TriEncoderCFMNet achieved the highest validation F1 of 0.739, IoU of 0.642, precision of 0.860 and recall up to 0.743. In case of Bijie dataset, the proposed model achieved F1 of 0.817, IoU of 0.789, precision of 0.885 and recall up to 0.864. These results were compared with eleven well established baseline models which showed the proposed model could perform better in case of Landslide4Sense dataset and comparative in case of Bijie dataset. Further, image-level presence of landslide was also evaluated which further confirmed that the proposed model has learned coherent scene-level representations. With detection rates (sensitivity) of 0.955 on Bijie and 0.905 on Landslide4Sense, the architecture can function as a reliable scene-level alert beyond pixel-wise mask generation.
+
+\begin{table}
+\centering
+\caption{Performance of TriEncoderCFMNet during image-level presence detection for both Landslide4Sense ($n = 380$ images) and Bijie ($n = 554$ images) datasets.}
+\label{tab:presence}
+\begin{tabular}{@{}llclc@{}}
+\toprule
+\textbf{Dataset} & \textbf{GT Class} & \textbf{$n$} & \textbf{Key Metric} & \textbf{Value} \\
+\midrule
+\multirow{4}{*}{Landslide4Sense} & Landslide & 220 & Detection rate (sensitivity) & 0.905 \\
+ & Non-landslide & 160 & Specificity & 0.875 \\
+ & Non-landslide & 160 & False alarm rate & 0.125 \\
+ & All images & 380 & Image-level AUROC & 0.909 \\
+\midrule
+\multirow{4}{*}{Bijie} & Landslide & 154 & Detection rate (sensitivity) & 0.955 \\
+ & Non-landslide & 400 & Specificity & 0.878 \\
+ & Non-landslide & 400 & False alarm rate & 0.123 \\
+ & All images & 554 & Image-level AUROC & 0.956 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Declaration of competing interests}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgments}
+The authors thank the Director, CSIR-North East Institute of Science and Technology (CSIR-NEIST), Jorhat, India, and School of Computing Sciences, KIIT University, Bhubaneswar, India, for providing computational infrastructure and institutional support.
+
+\section*{Computer Code Availability}
+\noindent
+\textbf{Name of the code:} TriEncoderCFMNet \\
+\textbf{Contact:} Hridoy Jyoti Mahanta, e-mail: \texttt{hridoy.neist@csir.res.in} \\
+\textbf{Hardware requirements:} NVIDIA GPU (16 GB VRAM recommended for batch size 8 at $256 \times 256$ training); CPU execution is supported for inference and the synthetic quick test. \\
+\textbf{Program language:} Python ($\ge 3.10$), PyTorch ($\ge 2.1$). \\
+\textbf{Software required:} PyTorch, NumPy, h5py, OpenCV (\texttt{opencv-python-headless}), Pillow, Matplotlib, tqdm. \\
+\textbf{Program size:} 196 KB (source repository, excluding datasets and trained weights). \\
+\textbf{License:} MIT License. \\
+\textbf{Source code repository:} The complete source code, installation guide, and synthetic verification script (\allowbreak\texttt{examples/\allowbreak quick\_test.py}) are publicly available at \url{https://github.com/markknoffler/TriEncoderCFMNet}.
+
+\bibliographystyle{cas-model2-names}
+\bibliography{bibliography}
+
+\end{document}

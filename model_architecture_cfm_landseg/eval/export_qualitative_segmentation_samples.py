@@ -43,12 +43,11 @@ def _resolve_code_root() -> Path:
 
 _CODE_ROOT = _resolve_code_root()
 _REPO = _CODE_ROOT.parent
-for p in (_REPO, _REPO / "ablation_study" / "baseline_models"):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
 
-from common.datasets import BijieRawDataset
 from model_architecture_cfm_landseg.data.datasets import BijieTripleStreamDataset, L4STripleStreamDataset
+from model_architecture_cfm_landseg.data.splits import BijieRawDataset, build_bijie_split, build_l4s_split
 from model_architecture_cfm_landseg.tri_cfm_net import TriEncoderCFMNet
 
 
@@ -58,6 +57,7 @@ def load_checkpoint(
     ctx_ch: int,
     pyramid_width: int,
     flow_combine_scale: float,
+    flow_steps: int,
     device: torch.device,
 ) -> Tuple[TriEncoderCFMNet, float]:
     state = torch.load(ckpt_path, map_location=device)
@@ -67,7 +67,7 @@ def load_checkpoint(
         ctx_ch=ctx_ch,
         pyramid_width=pyramid_width,
         flow_combine_scale=flow_combine_scale,
-        inference_flow_steps=0,
+        inference_flow_steps=flow_steps,
     )
     model.load_state_dict(state["model"])
     model.to(device)
@@ -90,19 +90,36 @@ def _mask_uint8(mask_hw: np.ndarray) -> np.ndarray:
     return ((mask_hw > 0).astype(np.uint8) * 255)
 
 
+def _prob_heatmap_uint8(rgb_uint8: np.ndarray, prob_hw: np.ndarray, alpha: float = 0.45) -> np.ndarray:
+    """Blend continuous sigmoid probability [0,1] from blue (0) to red (1) over RGB."""
+    p = np.clip(prob_hw.astype(np.float32), 0.0, 1.0)[..., None]
+    red = np.array([255.0, 0.0, 0.0], dtype=np.float32).reshape(1, 1, 3)
+    blue = np.array([0.0, 0.0, 255.0], dtype=np.float32).reshape(1, 1, 3)
+    overlay = p * red + (1.0 - p) * blue
+    blended = (1.0 - alpha) * rgb_uint8.astype(np.float32) + alpha * overlay
+    return np.clip(blended, 0.0, 255.0).astype(np.uint8)
+
+
 @torch.no_grad()
-def predict_mask(
+def predict_mask_and_prob(
     model: TriEncoderCFMNet,
     batch: dict,
     device: torch.device,
     threshold: float,
-) -> np.ndarray:
+    flow_steps: int,
+) -> Tuple[np.ndarray, np.ndarray]:
     rg = batch["stream_rgb"].float().to(device)
     dem = batch["stream_dem"].float().to(device)
     ctx = batch["stream_ctx"].float().to(device)
-    out = model(rg, dem, ctx, gt_mask=None, inference_flow_steps=None)
+    out = model(
+        rg,
+        dem,
+        ctx,
+        gt_mask=None,
+        inference_flow_steps=int(flow_steps) if flow_steps > 0 else 0,
+    )
     prob = torch.sigmoid(out["logits_aux"])[:, 0].cpu().numpy()
-    return (prob >= threshold).astype(np.uint8)
+    return (prob >= threshold).astype(np.uint8), prob
 
 
 def _pick_indices(n_total: int, n_pick: int, seed: int) -> List[int]:
@@ -118,34 +135,36 @@ def _bijie_stem(raw: BijieRawDataset, idx: int) -> str:
 def _export_bijie(
     *,
     out_dir: Path,
-    raw: BijieRawDataset,
+    val_subset,
     indices: List[int],
     model: TriEncoderCFMNet,
     device: torch.device,
     threshold: float,
+    flow_steps: int,
     resize_to: int,
     split_name: str,
 ) -> List[str]:
-    triple = BijieTripleStreamDataset(raw, resize_to=resize_to, transform=None)
+    triple = BijieTripleStreamDataset(val_subset, resize_to=resize_to, transform=None)
     subset = Subset(triple, indices)
     out_dir.mkdir(parents=True, exist_ok=True)
     stems: List[str] = []
     for i in range(len(subset)):
         item = subset[i]
-        stem = _bijie_stem(raw, indices[i])
+        stem = f"val_{indices[i]:04d}"
         batch = {
             "stream_rgb": item["stream_rgb"].unsqueeze(0),
             "stream_dem": item["stream_dem"].unsqueeze(0),
             "stream_ctx": item["stream_ctx"].unsqueeze(0),
         }
-        pred = predict_mask(model, batch, device, threshold)[0]
-        rgb = item["stream_rgb"].numpy()
+        pred, prob = predict_mask_and_prob(model, batch, device, threshold, flow_steps)
+        rgb_u8 = _minmax_rgb_uint8(item["stream_rgb"].numpy())
         gt = item["mask"].numpy()
         if gt.ndim == 3:
             gt = gt[0]
-        Image.fromarray(_minmax_rgb_uint8(rgb)).save(out_dir / f"{stem}_image.png")
+        Image.fromarray(rgb_u8).save(out_dir / f"{stem}_image.png")
         Image.fromarray(_mask_uint8(gt)).save(out_dir / f"{stem}_mask_gt.png")
-        Image.fromarray(_mask_uint8(pred)).save(out_dir / f"{stem}_mask_pred.png")
+        Image.fromarray(_mask_uint8(pred[0])).save(out_dir / f"{stem}_mask_pred.png")
+        Image.fromarray(_prob_heatmap_uint8(rgb_u8, prob[0])).save(out_dir / f"{stem}_heatmap.png")
         stems.append(stem)
     (out_dir / "samples_list.txt").write_text(
         f"# {split_name}\n# threshold={threshold}\n" + "\n".join(stems) + "\n",
@@ -162,6 +181,7 @@ def _export_l4s(
     model: TriEncoderCFMNet,
     device: torch.device,
     threshold: float,
+    flow_steps: int,
     resize_to: int,
 ) -> List[str]:
     ds = L4STripleStreamDataset(root, ids=indices, resize_to=resize_to, transform=None)
@@ -175,14 +195,15 @@ def _export_l4s(
             "stream_dem": item["stream_dem"].float().unsqueeze(0),
             "stream_ctx": item["stream_ctx"].unsqueeze(0),
         }
-        pred = predict_mask(model, batch, device, threshold)[0]
-        rgb = item["stream_rgb"].numpy()
+        pred, prob = predict_mask_and_prob(model, batch, device, threshold, flow_steps)
+        rgb_u8 = _minmax_rgb_uint8(item["stream_rgb"].numpy())
         gt = item["mask"].numpy()
         if gt.ndim == 3:
             gt = gt[0]
-        Image.fromarray(_minmax_rgb_uint8(rgb)).save(out_dir / f"{stem}_image.png")
+        Image.fromarray(rgb_u8).save(out_dir / f"{stem}_image.png")
         Image.fromarray(_mask_uint8(gt)).save(out_dir / f"{stem}_mask_gt.png")
-        Image.fromarray(_mask_uint8(pred)).save(out_dir / f"{stem}_mask_pred.png")
+        Image.fromarray(_mask_uint8(pred[0])).save(out_dir / f"{stem}_mask_pred.png")
+        Image.fromarray(_prob_heatmap_uint8(rgb_u8, prob[0])).save(out_dir / f"{stem}_heatmap.png")
         stems.append(stem)
     (out_dir / "samples_list.txt").write_text(
         f"# landslide4sense\n# threshold={threshold}\n" + "\n".join(stems) + "\n",
@@ -215,8 +236,9 @@ def parse_args():
     p.add_argument("--num-samples", type=int, default=11)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--resize-to", type=int, default=256)
-    p.add_argument("--pyramid-width", type=int, default=64)
+    p.add_argument("--pyramid-width", type=int, default=48)
     p.add_argument("--flow-combine-scale", type=float, default=0.5)
+    p.add_argument("--flow-steps", type=int, default=6)
     p.add_argument("--metric-threshold", type=float, default=-1.0)
     p.add_argument("--device", type=str, default="cuda")
     return p.parse_args()
@@ -248,6 +270,7 @@ def main():
         ctx_ch=4,
         pyramid_width=args.pyramid_width,
         flow_combine_scale=args.flow_combine_scale,
+        flow_steps=args.flow_steps,
         device=device,
     )
     l4s_model, thr_l = load_checkpoint(
@@ -255,46 +278,60 @@ def main():
         ctx_ch=6,
         pyramid_width=args.pyramid_width,
         flow_combine_scale=args.flow_combine_scale,
+        flow_steps=args.flow_steps,
         device=device,
     )
     if args.metric_threshold >= 0:
         thr_b = thr_l = args.metric_threshold
 
-    ls_raw = BijieRawDataset(bijie_root / "landslide", phase="landslide")
-    nls_raw = BijieRawDataset(bijie_root / "non-landslide", phase="non-landslide")
-    n_l4s = len(sorted((l4s_root / "TrainData" / "img").glob("*.h5")))
+    _, val_bijie_raw, _ = build_bijie_split(bijie_root, seed=args.seed)
+    _, val_l4s_ids, _ = build_l4s_split(l4s_root, seed=args.seed)
 
-    ls_idx = _pick_indices(len(ls_raw), args.num_samples, args.seed)
-    nls_idx = _pick_indices(len(nls_raw), args.num_samples, args.seed + 1)
-    l4s_idx = _pick_indices(n_l4s, args.num_samples, args.seed + 2)
+    # Separate positive and non-landslide indices within Bijie val split
+    pos_val_indices = [
+        i for i in range(len(val_bijie_raw)) if (val_bijie_raw[i]["mask"] > 0).any()
+    ]
+    neg_val_indices = [
+        i for i in range(len(val_bijie_raw)) if not (val_bijie_raw[i]["mask"] > 0).any()
+    ]
+
+    ls_pick = _pick_indices(len(pos_val_indices), args.num_samples, args.seed)
+    nls_pick = _pick_indices(len(neg_val_indices), args.num_samples, args.seed + 1)
+    ls_idx = [pos_val_indices[k] for k in ls_pick]
+    nls_idx = [neg_val_indices[k] for k in nls_pick]
+
+    l4s_pick = _pick_indices(len(val_l4s_ids), args.num_samples, args.seed + 2)
+    l4s_idx = [val_l4s_ids[k] for k in l4s_pick]
 
     dir_ls = out / "bijie_landslide"
     dir_nls = out / "bijie_non_landslide"
     dir_l4s = out / "landslide4sense"
 
-    print(f"Bijie checkpoint: {bijie_ckpt} (threshold={thr_b})")
-    print(f"L4S checkpoint: {l4s_ckpt} (threshold={thr_l})")
+    print(f"Bijie checkpoint: {bijie_ckpt} (threshold={thr_b}, flow_steps={args.flow_steps})")
+    print(f"L4S checkpoint: {l4s_ckpt} (threshold={thr_l}, flow_steps={args.flow_steps})")
     print(f"Output: {out}")
 
     s1 = _export_bijie(
         out_dir=dir_ls,
-        raw=ls_raw,
+        val_subset=val_bijie_raw,
         indices=ls_idx,
         model=bijie_model,
         device=device,
         threshold=thr_b,
+        flow_steps=args.flow_steps,
         resize_to=args.resize_to,
-        split_name="bijie_landslide",
+        split_name="bijie_landslide_val",
     )
     s2 = _export_bijie(
         out_dir=dir_nls,
-        raw=nls_raw,
+        val_subset=val_bijie_raw,
         indices=nls_idx,
         model=bijie_model,
         device=device,
         threshold=thr_b,
+        flow_steps=args.flow_steps,
         resize_to=args.resize_to,
-        split_name="bijie_non_landslide",
+        split_name="bijie_non_landslide_val",
     )
     s3 = _export_l4s(
         out_dir=dir_l4s,
@@ -303,6 +340,7 @@ def main():
         model=l4s_model,
         device=device,
         threshold=thr_l,
+        flow_steps=args.flow_steps,
         resize_to=args.resize_to,
     )
 

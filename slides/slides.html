@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TriEncoderCFMNet Presentation Slides - CSIR-NEIST</title>
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #0b1120;
+    color: #1e293b;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+  }
+  .slide {
+    width: 1920px;
+    height: 1080px;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 30px 42px;
+  }
+  
+  /* Header styling */
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .slide-title-group {
+    flex: 1;
+  }
+  .slide-badge-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-emerald { background: #d1fae5; color: #065f46; }
+  .badge-purple { background: #f3e8ff; color: #6b21a8; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-cyan { background: #cffafe; color: #155e75; }
+  
+  .slide-title {
+    font-size: 25px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .slide-subtitle {
+    font-size: 14px;
+    font-weight: 500;
+    color: #475569;
+    margin-top: 3px;
+  }
+  .slide-meta {
+    text-align: right;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.35;
+  }
+  .slide-meta strong {
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  /* Slide 1 Grid Layout */
+  .grid-slide1 {
+    display: grid;
+    grid-template-columns: 710px 1fr;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .left-col-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .card-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: bold;
+    color: white;
+  }
+  .icon-red { background: #ef4444; }
+  .icon-blue { background: #2563eb; }
+  .icon-purple { background: #9333ea; }
+  .icon-emerald { background: #059669; }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .card-text {
+    font-size: 11.2px;
+    line-height: 1.4;
+    color: #334155;
+  }
+  .card-text strong {
+    color: #0f172a;
+  }
+  .card-text p {
+    margin-bottom: 4px;
+  }
+  .card-text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .math-block {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 3px 6px;
+    margin: 3px 0;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  /* Right column: Schema Hero */
+  .right-col-schema {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+  .schema-container {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    flex: 1;
+  }
+  .schema-img {
+    width: 100%;
+    height: 100%;
+    max-height: 750px;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+
+  .schema-callouts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    height: 90px;
+  }
+  .callout-box {
+    background: #f1f5f9;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 4px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .callout-box.c-emerald { border-left-color: #059669; }
+  .callout-box.c-purple { border-left-color: #9333ea; }
+  .callout-box.c-amber { border-left-color: #d97706; }
+  .callout-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 2px;
+  }
+  .callout-desc {
+    font-size: 10px;
+    color: #475569;
+    line-height: 1.35;
+  }
+
+  /* Slide 2 Content Layout */
+  .grid-slide2 {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+  .row-top {
+    display: grid;
+    grid-template-columns: 1120px 1fr;
+    gap: 18px;
+    height: 440px;
+  }
+  .row-bottom {
+    display: grid;
+    grid-template-columns: 1120px 1fr;
+    gap: 18px;
+    flex: 1;
+  }
+
+  /* Table styles */
+  .table-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .table-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .table-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .table-tag {
+    font-size: 10.5px;
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .bench-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.2px;
+    text-align: center;
+  }
+  .bench-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 4.5px 5px;
+    border-top: 1px solid #cbd5e1;
+    border-bottom: 1.5px solid #94a3b8;
+  }
+  .bench-table td {
+    padding: 4px 5px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+  }
+  .bench-table tr:last-child td {
+    border-bottom: 1.5px solid #94a3b8;
+  }
+  .bench-table .row-highlight {
+    background: #eff6ff;
+    font-weight: 700;
+    color: #1e3a8a;
+  }
+  .bench-table .row-highlight td {
+    color: #1e3a8a;
+    border-bottom: 2px solid #2563eb;
+  }
+  .text-left { text-align: left; }
+  .stat-best {
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* PR Chart Card */
+  .chart-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chart-img-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .chart-img {
+    max-width: 100%;
+    max-height: 310px;
+    object-fit: contain;
+  }
+  .chart-notes {
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: #475569;
+    background: #f8fafc;
+    padding: 5px 8px;
+    border-radius: 4px;
+    border-left: 3px solid #2563eb;
+  }
+
+  /* Qualitative Visual Card */
+  .qual-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .qual-visuals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+  }
+  .qual-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .qual-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .qual-img-strip {
+    width: 100%;
+    height: 290px;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    background: #000000;
+  }
+
+  /* Summary & Screening Card */
+  .summary-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-tile {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 19px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .stat-val.c-emerald { color: #065f46; }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 1px;
+  }
+
+  .takeaway-list {
+    list-style: none;
+    font-size: 10.5px;
+    line-height: 1.38;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .takeaway-item {
+    position: relative;
+    padding-left: 14px;
+  }
+  .takeaway-item::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: #2563eb;
+    font-weight: bold;
+  }
+
+  /* Footer / slide numbering */
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1 -->
+<div class="slide" id="slide-1">
+  <div class="slide-header">
+    <div class="slide-title-group">
+      <div class="slide-badge-row">
+        <span class="badge badge-blue">Architectural Innovation</span>
+        <span class="badge badge-emerald">Trimodal Gated Fusion</span>
+        <span class="badge badge-purple">Conditional Flow Matching (CFM)</span>
+        <span class="badge badge-amber">Geomorphological Inductive Bias</span>
+      </div>
+      <h1 class="slide-title">TriEncoderCFMNet: Trimodal Gated Fusion &amp; Conditional Flow Matching for Landslide Segmentation</h1>
+      <p class="slide-subtitle">Mathematical Formalism, Multi-Stream Inductive Bias, and Engineering Superiority over Existing Paradigms</p>
+    </div>
+    <div class="slide-meta">
+      <div><strong>Samreedh Bhuyan, Debasish Saikia, Hridoy Jyoti Mahanta</strong></div>
+      <div>Geosciences &amp; Applied AI Group &bull; CSIR-NEIST</div>
+      <div>Manuscript Under Review &bull; Benchmark Evaluation</div>
+    </div>
+  </div>
+
+  <div class="grid-slide1">
+    <!-- LEFT: Scientific & Mathematical Rationale -->
+    <div class="left-col-cards">
+      
+      <!-- Card 1: Critical Limitations in Existing Literature -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon icon-red">1</div>
+          <h3 class="card-title">Failure Modes in Prior Literature &amp; Problem Statement</h3>
+        </div>
+        <div class="card-text">
+          <p><strong>&bull; Single-Stream Concat (U-Net, DeepLabV3+, L4S benchmark):</strong> Lumping optical RGB with DEM elevation forces early filters across disparate physical domains. Optical suffers severe spectral ambiguity (bare soil/roads mirror scarps; precision 0.67&ndash;0.79), while topographic gradients get washed out.</p>
+          <p><strong>&bull; Dual-Stream Conflation (DiGATe 2026, GDSNet 2024):</strong> Stacking NDVI (spectral index) + DEM into a single Stream B causes intra-stream interference. Fixed cross-attention collapses under cloud cover/mountain shadows; heavily relies on ImageNet pretraining.</p>
+          <p><strong>&bull; Transformers &amp; Diffusion (SAM, TransUNet, DDPM):</strong> ViT patch tokenization ($16\times 16$) dissolves narrow, fragmented landslide bodies. DDPM requires 50&ndash;1000 stochastic sampling steps&mdash;far too slow for real-time disaster emergency dispatch.</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Novel Tri-Stream & Slope Prior -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon icon-blue">2</div>
+          <h3 class="card-title">Asymmetric Triple-Stream Encoders with Differentiable Slope Prior</h3>
+        </div>
+        <div class="card-text">
+          <p>Explicitly decouples the scene into three distinct physical streams at full resolution ($H \times W$):</p>
+          <p>1. <strong>Optical Stream $\mathbf{X}^{rgb} \in \mathbb{R}^{B \times 3 \times H \times W}$</strong>: High-resolution surface reflectance, scarring, and vegetation loss.</p>
+          <p>2. <strong>DEM Stream $\mathbf{X}^{dem\prime} \in \mathbb{R}^{B \times 2 \times H \times W}$</strong>: Direct elevation $H$ coupled with finite-difference slope gradient magnitude natively in the $7\times 7, s=4$ stem:</p>
+          <div class="math-block">
+            $$\|\nabla H\|_{i,j} = \sqrt{(H_{i,j+1}-H_{i,j})^2 + (H_{i+1,j}-H_{i,j})^2 + \varepsilon}, \quad \mathbf{X}^{dem\prime} = [\mathbf{X}^{dem} \parallel \|\nabla H\|]$$
+          </div>
+          <p>Directly injects geomorphic gravitational shear stress into layer 1 without relying on deep weight heuristics.</p>
+          <p>3. <strong>Context Stack $\mathbf{X}^{ctx} \in \mathbb{R}^{B \times C_{ctx} \times H \times W}$</strong> ($C_{ctx}=6$ L4S, $4$ Bijie): Preserves cross-sensor multi-spectral context.</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Multi-Scale Trimodal Gated Fusion -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon icon-purple">3</div>
+          <h3 class="card-title">Per-Scale Trimodal Gated Fusion (Hierarchical Pyramid $\ell \in \{0,1,2\}$)</h3>
+        </div>
+        <div class="card-text">
+          <p>At each scale $\ell$, concatenates $Z^{(\ell)} = [A^{(\ell)} \parallel B^{(\ell)} \parallel C^{(\ell)}]$ ($3C_\ell$ channels), computing:</p>
+          <p><strong>&bull; Global Softmax Gates $(w_0, w_1, w_2) = \text{Softmax}(\text{MLP}_{1\times 1}(\text{GAP}(Z^{(\ell)})))$</strong>: Adaptively re-weights whole modalities per scene (e.g. downweights optical when cloud-covered; boosts DEM on steep relief).</p>
+          <p><strong>&bull; Spatial Modulation $\gamma^{(\ell)} = \sigma(\text{DWConv}_{7\times 7}(Z^{(\ell)}))$</strong>: Depthwise path assigns spatial confidence per pixel:</p>
+          <div class="math-block">
+            $$\mathbf{F}^{(\ell)} = \mathrm{BN}\left( \gamma^{(\ell)} \odot (w_0 A^{(\ell)} + w_1 B^{(\ell)} + w_2 C^{(\ell)}) + (1 - \gamma^{(\ell)}) \odot \tfrac{1}{3}(A^{(\ell)} + B^{(\ell)} + C^{(\ell)}) \right)$$
+          </div>
+          <p>The unweighted $\tfrac{1}{3}$ fallback mathematically prevents degenerate gate collapse when $\gamma \to 0$.</p>
+        </div>
+      </div>
+
+      <!-- Card 4: CFM Latent Refinement & Geomorph Loss -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon icon-emerald">4</div>
+          <h3 class="card-title">Optimal Transport CFM &amp; Geomorphological Alignment Loss</h3>
+        </div>
+        <div class="card-text">
+          <p><strong>&bull; Optimal Transport (OT) Conditional Flow Matching:</strong> Regresses a straight-path velocity field between Gaussian noise $\boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ ($t=1$) and smooth mask latent $\mathbf{z} = \sigma \cdot \mathrm{logit}(\mathrm{clip}(\mathbf{Y}))$ ($\sigma=4$) at $t=0$:</p>
+          <div class="math-block">
+            $$\mathbf{x}_t = (1-t)\mathbf{z} + t\boldsymbol{\epsilon} \implies \mathbf{v}^\star(\mathbf{x}_t, t) = \boldsymbol{\epsilon} - \mathbf{z} \quad (\text{Straight ODE trajectory!})$$
+          </div>
+          <p><strong>Key Advantages:</strong> Constant target velocity, simulation-free training ($\mathcal{L}_{fm} = \mathbb{E}\|\mathbf{v}_\theta - (\boldsymbol{\epsilon}-\mathbf{z})\|^2$), and ultra-fast <strong>6-step deterministic Euler ODE inference</strong> ($\hat{\mathbf{L}} = \hat{\mathbf{L}}_{aux} + 0.5 \hat{\mathbf{L}}_{flow}$) eliminating diffusion latency.</p>
+          <p><strong>&bull; Geomorphological Alignment Loss $\mathcal{L}_{geo}$:</strong> Penalizes boundary gradient energy on flat terrain where slope $S \to 0$ ($w = \frac{1}{1 + 5 S / (\bar{S}+\varepsilon)}$), suppressing false alarms on flat bare ground while sharpening scarps.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Full Architecture Diagram & Callouts -->
+    <div class="right-col-schema">
+      <div class="schema-container">
+        <img src="assets/paper_model_arch.png" alt="TriEncoderCFMNet Neural Architecture Diagram" class="schema-img">
+      </div>
+      <div class="schema-callouts">
+        <div class="callout-box">
+          <div class="callout-title">1. Triple Asymmetric Stems</div>
+          <div class="callout-desc">Independent pyramids for RGB, DEM+$\|\nabla H\|$, and multi-spectral context prevent cross-sensor feature contamination.</div>
+        </div>
+        <div class="callout-box c-emerald">
+          <div class="callout-title">2. Trimodal Gated Fusion</div>
+          <div class="callout-desc">Global Softmax $(w_0,w_1,w_2)$ + Depthwise Spatial Gate $\gamma^{(\ell)}$ with unweighted fallback prevents gate saturation.</div>
+        </div>
+        <div class="callout-box c-purple">
+          <div class="callout-title">3. Decoupled Dual Decoder</div>
+          <div class="callout-desc">Auxiliary Head provides stable discriminative gradients; FiLM-modulated Velocity U-Net refines latent mask contours.</div>
+        </div>
+        <div class="callout-box c-amber">
+          <div class="callout-title">4. 6-Step Euler ODE</div>
+          <div class="callout-desc">Straight OT trajectories yield high-fidelity boundary refinement in only 6 steps (100&times; faster than diffusion models).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>TriEncoderCFMNet &bull; Methodological Foundation &amp; Architecture</span>
+    <span>Slide 1 / 2</span>
+  </div>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide" id="slide-2">
+  <div class="slide-header">
+    <div class="slide-title-group">
+      <div class="slide-badge-row">
+        <span class="badge badge-blue">Empirical Evaluation</span>
+        <span class="badge badge-emerald">Landslide4Sense Benchmark SOTA</span>
+        <span class="badge badge-purple">11 Baseline Comparison</span>
+        <span class="badge badge-cyan">Image-Level Early Warning</span>
+      </div>
+      <h1 class="slide-title">Empirical Superiority: SOTA Benchmark Performance &amp; Qualitative Validation</h1>
+      <p class="slide-subtitle">Rigorous Cross-Benchmark Comparison against 11 Baselines, Precision-Recall Frontier, and Scene-Level Disaster Screening</p>
+    </div>
+    <div class="slide-meta">
+      <div><strong>Landslide4Sense &amp; Bijie Benchmark Results</strong></div>
+      <div>Strict Same-Split &amp; Identical Logging Protocol</div>
+      <div>Evaluated at Best Epoch Sweep</div>
+    </div>
+  </div>
+
+  <div class="grid-slide2">
+    <!-- TOP ROW: Benchmark Table (Left) + PR Comparison Chart (Right) -->
+    <div class="row-top">
+      
+      <!-- Benchmark Table Card -->
+      <div class="table-card">
+        <div class="table-title-row">
+          <div class="table-title">Landslide4Sense Best-Epoch Validation: 12-Model SOTA Benchmark Comparison</div>
+          <span class="table-tag">Multi-Sensor Global Split (Japan, India, Nepal, Taiwan)</span>
+        </div>
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th class="text-left">Model Architecture</th>
+              <th>Backbone &amp; Pretraining</th>
+              <th>Epoch</th>
+              <th>Accuracy</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1-Score &uarr;</th>
+              <th>IoU &uarr;</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left">DEP-UNet (Baseline)</td>
+              <td>Dilated CNN (Scratch)</td>
+              <td>82</td>
+              <td>0.977</td>
+              <td>0.669</td>
+              <td>0.770</td>
+              <td>0.603</td>
+              <td>0.535</td>
+            </tr>
+            <tr>
+              <td class="text-left">GMNet</td>
+              <td>Gated Multi-Scale (Scratch)</td>
+              <td>79</td>
+              <td>0.977</td>
+              <td>0.668</td>
+              <td>0.779</td>
+              <td>0.616</td>
+              <td>0.545</td>
+            </tr>
+            <tr>
+              <td class="text-left">RMAU-Net</td>
+              <td>Residual Multi-Attention (Scratch)</td>
+              <td>83</td>
+              <td>0.977</td>
+              <td>0.691</td>
+              <td>0.756</td>
+              <td>0.618</td>
+              <td>0.548</td>
+            </tr>
+            <tr>
+              <td class="text-left">TransUNet</td>
+              <td>ViT-Hybrid (ImageNet)</td>
+              <td>92</td>
+              <td>0.976</td>
+              <td>0.714</td>
+              <td>0.750</td>
+              <td>0.619</td>
+              <td>0.551</td>
+            </tr>
+            <tr>
+              <td class="text-left">EMR-HRNet</td>
+              <td>High-Res Net (Scratch)</td>
+              <td>94</td>
+              <td>0.975</td>
+              <td>0.673</td>
+              <td>0.783</td>
+              <td>0.627</td>
+              <td>0.556</td>
+            </tr>
+            <tr>
+              <td class="text-left">ShapeFormer</td>
+              <td>Shape-Prior Transformer</td>
+              <td>95</td>
+              <td>0.975</td>
+              <td>0.675</td>
+              <td>0.802</td>
+              <td>0.632</td>
+              <td>0.560</td>
+            </tr>
+            <tr>
+              <td class="text-left">Dual-Stream UNet</td>
+              <td>Dual CNN Towers (Scratch)</td>
+              <td>95</td>
+              <td>0.986</td>
+              <td>0.713</td>
+              <td>0.779</td>
+              <td>0.656</td>
+              <td>0.581</td>
+            </tr>
+            <tr>
+              <td class="text-left">Standard UNet</td>
+              <td>6-Channel Stack (Scratch)</td>
+              <td>93</td>
+              <td>0.984</td>
+              <td>0.795</td>
+              <td>0.719</td>
+              <td>0.680</td>
+              <td>0.610</td>
+            </tr>
+            <tr>
+              <td class="text-left">DeepLabV3+</td>
+              <td>ResNet-50 + ASPP (ImageNet)</td>
+              <td>85</td>
+              <td>0.984</td>
+              <td>0.789</td>
+              <td>0.748</td>
+              <td>0.708</td>
+              <td>0.636</td>
+            </tr>
+            <tr>
+              <td class="text-left">Dual-Stream Gated (DiGATe)</td>
+              <td>EfficientNet-B4 &times; 2 (ImageNet)</td>
+              <td>23</td>
+              <td>0.987</td>
+              <td>0.829</td>
+              <td>0.729</td>
+              <td>0.709</td>
+              <td>0.634</td>
+            </tr>
+            <tr class="row-highlight">
+              <td class="text-left"><strong>TriEncoderCFMNet (Ours)</strong></td>
+              <td><strong>Custom Tri-Pyramid (Scratch)</strong></td>
+              <td><strong>111</strong></td>
+              <td><strong>0.976</strong></td>
+              <td><span class="stat-best">0.859</span></td>
+              <td><strong>0.743</strong></td>
+              <td><span class="stat-best">0.739*</span></td>
+              <td><span class="stat-best">0.642*</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size: 10.2px; color: #64748b; margin-top: 5px; line-height: 1.35;">
+          <strong>*Statistical Superiority:</strong> TriEncoderCFMNet achieves the highest F1 (<strong>0.739</strong>, +3.0% over DiGATe, +13.6% over DEP-UNet) and IoU (<strong>0.642</strong>) despite training entirely <em>from scratch without ImageNet pretraining</em>, proving the decisive inductive strength of Trimodal Gating + CFM.
+        </div>
+      </div>
+
+      <!-- Precision vs Recall Chart Card -->
+      <div class="chart-card">
+        <div class="table-title-row">
+          <div class="table-title">Precision vs. Recall Comparison Across All 11 Models</div>
+          <span class="table-tag" style="background:#fef3c7; color:#92400e;">False Alarm Suppression</span>
+        </div>
+        <div class="chart-img-container">
+          <img src="assets/pr_comparison_crop.png" alt="Precision vs Recall Comparison" class="chart-img">
+        </div>
+        <div class="chart-notes">
+          <strong>Key Insight on False Positives:</strong> Most baselines trade off precision for high recall (EMR-HRNet: Rec 0.78 / Prec 0.67; ShapeFormer: Rec 0.80 / Prec 0.68), flooding maps with false alarms on bare soil/dry riverbeds. <strong>TriEncoderCFMNet pushes Precision to a record 0.86</strong> while keeping Recall robust at 0.74.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM ROW: Qualitative Strips (Left) + Disaster Screening & Conclusions (Right) -->
+    <div class="row-bottom">
+      
+      <!-- Qualitative Segmentation Strips -->
+      <div class="qual-card">
+        <div class="table-title-row">
+          <div class="table-title">Qualitative Segmentation &amp; Probability Heatmap Delineation (All 4 Rows Visible)</div>
+          <span class="table-tag" style="background:#d1fae5; color:#065f46;">Cross-Region Generalization</span>
+        </div>
+        <div class="qual-visuals">
+          <div class="qual-col">
+            <span class="qual-label">Landslide4Sense Benchmark (Sentinel-2 Multi-Regional: Japan, India, Nepal, Taiwan)</span>
+            <img src="assets/image6_crop.png" alt="Landslide4Sense Qualitative Results" class="qual-img-strip">
+          </div>
+          <div class="qual-col">
+            <span class="qual-label">Bijie Landslide Dataset (High-Resolution 0.8m TripleSat Optical + DEM &bull; Guizhou, China)</span>
+            <img src="assets/image7_crop.png" alt="Bijie Qualitative Results" class="qual-img-strip">
+          </div>
+        </div>
+        <div style="font-size: 10px; color: #475569; line-height: 1.3;">
+          Rows: <strong>(a) RGB</strong>, <strong>(b) Ground Truth</strong>, <strong>(c) Prediction Mask</strong>, <strong>(d) Probability Heatmap</strong>. Sharp scarp alignment along slope breaks; complete suppression of spurious probabilities in unruptured valleys and bare soil patches.
+        </div>
+      </div>
+
+      <!-- Disaster Screening & Committee Summary -->
+      <div class="summary-card">
+        <div class="table-title-row">
+          <div class="table-title">Image-Level Hazard Alert &amp; Key Takeaways</div>
+          <span class="table-tag" style="background:#e0e7ff; color:#3730a3;">Rapid Disaster Response</span>
+        </div>
+        
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-val c-emerald">90.5% / 0.909</div>
+            <div class="stat-label">L4S Sensitivity / AUROC (FAR: 12.5%)</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">95.5% / 0.956</div>
+            <div class="stat-label">Bijie Sensitivity / AUROC (FAR: 12.3%)</div>
+          </div>
+        </div>
+
+        <ul class="takeaway-list">
+          <li class="takeaway-item">
+            <strong>Dual-Utility System:</strong> Functions simultaneously as an instant scene-level hazard screener (AUROC &gt; 0.91&ndash;0.95) and a pixel-precise polygon delineator.
+          </li>
+          <li class="takeaway-item">
+            <strong>Trimodal Inductive Synergism:</strong> Decoupled RGB, DEM+$\|\nabla H\|$, and context streams prevent spectral-topographic cancellation while gated fusion dynamically routes features.
+          </li>
+          <li class="takeaway-item">
+            <strong>Continuous Latent Refinement:</strong> OT Flow Matching recovers sub-pixel boundaries without the checkerboard artifacts of transposed convolutions or the severe latency of diffusion.
+          </li>
+          <li class="takeaway-item">
+            <strong>Physical Grounding via $\mathcal{L}_{geo}$:</strong> Coupling mask gradients with elevation relief eliminates boundary artifacts on flat terrain&mdash;producing deployment-ready hazard maps.
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>TriEncoderCFMNet &bull; Quantitative SOTA Benchmark &amp; Qualitative Results</span>
+    <span>Slide 2 / 2</span>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: "$$", right: "$$", display: true},
+        {left: "$", right: "$", display: false}
+      ],
+      throwOnError: false
+    });
+  });
+</script>
+</body>
+</html>
