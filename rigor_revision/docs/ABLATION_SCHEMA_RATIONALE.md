@@ -2,11 +2,11 @@
 
 > **How to cite this document:** `rigor_revision/docs/ABLATION_SCHEMA_RATIONALE.md`.
 > Part I (sections 0-7) explains *what* each ablation is, *why* it is in the schema, and *what result a convincing paper needs* (design intent).
-> Part II (sections 8-13) explains *what was run*, with which settings and seeds, *what was expected versus what was observed*, the full result tables, the Sikkim test set, and the retrained baselines.
+> Part II (sections M, 8-14) explains *what was run*, with which settings and seeds, *what was expected versus what was observed*, the full result tables, the Sikkim test set, and the retrained baselines.
 > The dated decisions are in `research_logs.md` (entries P3-ablation/*, P4-crossregion/*); tables are regenerated from the result files by the scripts named in each section.
 >
 > Contents: 0 Principles · 1 Stream ablations · 2 Fusion ablations · 3 Flow-matching ablations · 4 Loss ablations · 5 Capacity · 6 Non-training experiments · 7 What the schema must say ·
-> 8 Run status · 9 Configurations, seeds, hyperparameters (9.5: is the paper regime exactly the manuscript?) · 10 Expected vs observed · 11 Full ablation tables · 12 Sikkim in depth · 13 Retrained baselines: verification, in-domain and Sikkim tables
+> 8 Run status · 9 Configurations, seeds, hyperparameters (9.5: is the paper regime exactly the manuscript?) · 10 Expected vs observed · 11 Full ablation tables · 12 Sikkim in depth · 13 Retrained baselines: verification, in-domain and Sikkim tables · **M Metrics (definitions; read first)** · **14 Every run, every metric (all tables, with the values a good paper needs)**
 
 **Status of this document.** It states the *purpose* of every run and the outcome a reviewer-proof paper would need, written as design intent. It contains no results.
 It was written after the first runs existed, so it is not a pre-registration; the dated record of what was actually decided and when is `research_logs.md`.
@@ -88,6 +88,75 @@ Every one of these three answers is publishable; an ablation table that cannot r
 Part I above is the design intent. Part II records what was actually run, with what settings and seeds, what I expected, and what came out.
 All numbers are pooled (micro) pixel metrics on held-out test images, with the checkpoint and threshold chosen on validation only.
 They are **not** comparable to the manuscript's tables, which report best-epoch *validation* scores averaged per image (research log P2-audit/02 shows that this averaging inflates Bijie F1 from 0.50 to 0.67 for identical predictions).
+
+## M. Metrics: what every number in Part II is, and how it is calculated
+
+**Every result table in this document (sections 11-14) uses the metrics below.** Section 14 lists every run with all of them.
+The code is `metrics_rigor.py` (our model and baselines use the same functions). The manuscript's own metric is reproduced in `run_variant.py::repo_metric`.
+
+### M.1 Pixel metrics (the five columns of the manuscript's Bijie and Landslide4Sense tables)
+
+Every pixel of every image in a split is one of four kinds. "Landslide" means the predicted probability is at or above the threshold *t*.
+
+| Count | Meaning |
+|:--|:--|
+| TP (true positive) | predicted landslide, really landslide |
+| FP (false positive) | predicted landslide, really background (a false alarm) |
+| FN (false negative) | predicted background, really landslide (a missed landslide) |
+| TN (true negative) | predicted background, really background |
+
+**Pooled (micro):** TP, FP, FN and TN are summed over *all* pixels of *all* images in the split first, and each metric is then computed once from those four totals. So the five numbers describe one confusion matrix and agree with each other (F1 = 2PR/(P+R) exactly).
+
+| Metric | Formula | What it answers | Range | Watch out for |
+|:--|:--|:--|:--|:--|
+| **Accuracy** | (TP+TN) / all pixels | share of all pixels labelled correctly | 0-1 | 97 % of Bijie test pixels and 94 % of Sikkim pixels are background. A model that predicts *nothing* already scores 0.972 / 0.944 ("predict-nothing floor" in section 14). Accuracy alone says almost nothing here. |
+| **Precision (P)** | TP / (TP+FP) | of the pixels called landslide, what share really is | 0-1 | high P with low R = a cautious model that misses landslides |
+| **Recall (R)** | TP / (TP+FN) | of the real landslide pixels, what share was found | 0-1 | high R with low P = many false alarms |
+| **F1** | 2TP / (2TP+FP+FN) = 2PR/(P+R) | balance of P and R; the **headline metric** | 0-1 | ignores TN, so the background majority cannot inflate it |
+| **IoU** (Jaccard) | TP / (TP+FP+FN) | overlap of predicted and true landslide area | 0-1 | always equals F1/(2-F1), so it ranks models the same way as F1 |
+
+### M.2 Columns this revision adds
+
+| Column | How it is calculated | Why it is there |
+|:--|:--|:--|
+| **F1 95% CI** | resample the test *images* with replacement 1000 times, recompute pooled F1 each time, take the 2.5th and 97.5th percentiles | tells you whether two F1 values are really different; overlapping intervals = "better" cannot be claimed |
+| **± (mean±sd)** | sample standard deviation of the metric across training seeds (0, 1, 2) | seed-to-seed noise. A difference smaller than about 2 sd is not a finding. |
+| **F1 per landslide image** | F1 of each image that contains a landslide, then averaged over those images | shows whether small landslides are found, not just the big ones that dominate pooled F1 |
+| **Image sensitivity** | share of landslide images flagged (an image is flagged if >= 20 pixels are predicted as landslide, the manuscript's rule) | "does it raise the alarm when there is a landslide?" |
+| **Image specificity** | share of landslide-free images *not* flagged (1 - false-alarm rate) | "does it stay quiet on clean terrain?" |
+| **Image AUROC** | area under the ROC curve, scoring each image by its highest pixel probability | threshold-free detection quality. 0.5 = chance, 1.0 = perfect. |
+| **Threshold** | the probability cut-off *t* that gives the best pooled F1 on **validation**, searched over {0.01, 0.02, 0.03, 0.05, 0.075, ..., 0.95}; then frozen and applied once to test and to Sikkim | the test set never chooses anything. A chosen value of 0.01 or 0.95 is a warning sign: the model collapsed or is badly calibrated. |
+| **Best epoch / epochs** | epoch of the checkpoint with the best validation pooled F1 / epochs actually trained | best epoch 1 of 150 means training never improved (LinkNet on Bijie) |
+| **Oracle F1** (Sikkim only) | best F1 if the threshold were tuned on Sikkim itself | upper bound. A big gap to the frozen-threshold F1 means a calibration problem, not a recognition problem. |
+| **Transfer** (Sikkim only) | Sikkim F1 / Bijie test F1 | share of in-domain skill that survives in a new region |
+
+### M.3 The manuscript's metric, and why the two kinds of numbers differ
+
+The manuscript tables (Tables 2-3 and the `*_best_validation_summary.csv` files) use the repository's `pixel_metrics_from_logits`. It works differently from M.1:
+* P, R, F1, IoU and accuracy are computed **separately for each image**, with a small constant (1e-6) added to the top and bottom of every fraction.
+* These per-image values are averaged within each batch (8 images in `train.py`, 32 in the baseline scripts), and the batch values are averaged over the validation set.
+* Threshold 0.6 is used for TriEncoderCFMNet and 0.5 for the baselines. The epoch is the best validation epoch, and no test set is used.
+
+**Why this inflates the numbers.** For an image with no landslide, where the model also predicts none, TP = FP = FN = 0. The added constant then makes P = R = F1 = IoU = 1e-6/1e-6 = **1.0**. Every empty image therefore scores a perfect 1.0, and 400 of the 554 Bijie validation images (72 %) are empty.
+
+* **Measured proof:** the retrained LinkNet on Bijie never predicts a single landslide pixel. Its pooled F1 is **0.000**. The manuscript metric gives it **F1 0.733, precision 1.000, IoU 0.733** (section 14.2 a).
+* **Second symptom:** averaging per image lets P and R *both* exceed F1, which is impossible for one confusion matrix. Example: manuscript UNet on Bijie has P 0.891, R 0.933, F1 0.873.
+
+**Rule for reading Part II.** Only section 14.2 uses the manuscript metric, and only to check that a retrained model matches the manuscript. Every other table uses the pooled test metrics of M.1-M.2. The two kinds of numbers must never be compared with each other.
+
+### M.4 Evaluation sets
+
+| Set | Images | With / without landslide | Used for |
+|:--|--:|:--|:--|
+| Bijie validation | 554 | 154 / 400 | checkpoint and threshold choice; manuscript-metric verification |
+| Bijie test | 278 | 77 / 201 | in-domain result (used once) |
+| L4S validation | 760 | 446 / 314 | checkpoint and threshold choice |
+| L4S split test | 379 | 223 / 156 | in-domain result |
+| L4S official test | 800 | 536 / 264 | in-domain result on the competition test set, never seen in any choice |
+| Sikkim all | 714 | 238 / 476 | zero-shot cross-region result (models trained on Bijie only) |
+| Sikkim QC subset | 532 | 56 / 476 | same, keeping only the positives whose scar is visible |
+| Sikkim QC positives | 56 | 56 / 0 | outline quality when the landslide is visible |
+
 
 ## 8. Status of the runs (2026-12-13, 12:00 IST)
 
@@ -236,6 +305,8 @@ That ranking agrees with the pilot regime:
 
 ## 11. Full ablation tables
 
+> This section shows F1 only. **Every metric for every run (accuracy, precision, recall, F1, IoU, confidence interval, image-level detection, threshold, epoch) is in section 14**; definitions are in section M.
+
 Complete tables (both inference modes, all splits, precision/recall/IoU/validation F1/parameters/hours) are in `tables/ABLATION_PAPER_VS_PILOT.md` (regenerate with `python tools/compare_regimes.py`).
 Pilot-only tables with Welch tests are in `tables/ABLATION_TABLES.md`.
 The F1 summary in `aux` mode:
@@ -347,7 +418,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Baseline | seeds | manuscript val F1 | retrained val F1 | diff | manuscript val IoU | retrained val IoU | retrained P / R | best epoch | verdict |
 |:--|--:|:--|:--|--:|:--|:--|:--|:--|:--|
 | UNet | 0 | 0.873 | running | | 0.842 | | | | |
-| LinkNet | 0 | - | running | | - | | | | |
+| LinkNet | 1 | - | 0.733 | +nan | - | 0.733 | 1.000 / 0.733 | 1 | - |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | 0.927 | running | | 0.899 | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | 0.830-0.855 (6 rows) | running | | 0.798-0.825 | | | | |
 | Dual-Stream UNet | 0 | 0.875 | running | | 0.843 | | | | |
@@ -359,7 +430,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Baseline | seeds | manuscript val F1 | retrained val F1 | diff | manuscript val IoU | retrained val IoU | retrained P / R | best epoch | verdict |
 |:--|--:|:--|:--|--:|:--|:--|:--|:--|:--|
 | UNet | 0 | 0.680 | running | | 0.611 | | | | |
-| LinkNet | 0 | 0.431 | running | | 0.359 | | | | |
+| LinkNet | 1 | 0.431 | 0.481 | +0.050 | 0.359 | 0.406 | 0.537 / 0.718 | 141 | close (<= 0.06) |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | 0.710 | running | | 0.636 | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | 0.603-0.632 (6 rows) | running | | 0.535-0.560 | | | | |
 | Dual-Stream UNet | 0 | 0.656 | running | | 0.581 | | | | |
@@ -371,7 +442,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
 | UNet | 0 | running | | | | |
-| LinkNet | 0 | running | | | | |
+| LinkNet | 1 | 0.972 | 0.000 | 0.000 | **0.000** | 0.000 |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
 | Dual-Stream UNet | 0 | running | | | | |
@@ -388,7 +459,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
 | UNet | 0 | running | | | | |
-| LinkNet | 0 | running | | | | |
+| LinkNet | 1 | 0.973 | 0.488 | 0.657 | **0.560** | 0.389 |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
 | Dual-Stream UNet | 0 | running | | | | |
@@ -405,7 +476,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
 | UNet | 0 | running | | | | |
-| LinkNet | 0 | running | | | | |
+| LinkNet | 1 | 0.979 | 0.444 | 0.468 | **0.455** | 0.295 |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
 | Dual-Stream UNet | 0 | running | | | | |
@@ -422,7 +493,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU | F1 QC subset | F1 QC positives | image AUROC |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|
 | UNet | 0 | running | | | | | | | |
-| LinkNet | 0 | running | | | | | | | |
+| LinkNet | 1 | 0.944 | 0.000 | 0.000 | **0.000** | 0.000 | 0.000 | 0.000 | 0.524 |
 | DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | | | | |
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | | | | |
 | Dual-Stream UNet | 0 | running | | | | | | | |
@@ -436,3 +507,420 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | TriEncoderCFMNet `no_dem` (paper regime) | 1 | 0.924 | 0.247 | 0.182 | **0.210** | 0.117 | 0.179 | 0.365 | 0.674 |
 | TriEncoderCFMNet `no_rgb` (paper regime) | 1 | 0.932 | 0.291 | 0.159 | **0.206** | 0.115 | 0.207 | 0.336 | 0.714 |
 <!-- END AUTO:baselines -->
+
+## 14. Every run, every metric (auto-filled)
+
+This section answers "what is each number, for each run". Every finished run is listed with all twelve metric columns of section M: in-domain tests (Bijie, Landslide4Sense split test and official test), every Sikkim subset, the DEM-off test and the inference modes.
+* **First row of every table:** what a convincing paper needs, labelled *Expected (good paper)*. Its sources are listed in 14.1.
+* **Unfinished runs:** shown as `pending`, so the empty table already says what will be measured.
+* **Regenerate:** run `python tools/sync_ablation_doc.py`. It also writes `tables/ALL_METRICS.md`.
+
+<!-- BEGIN AUTO:metrics -->
+<!-- generated by tools/all_metrics.py; do not edit by hand -->
+
+Every number in this section is read from a `result.json` / Sikkim JSON file; nothing is typed in. Metric definitions are in section M. Rows with more than one seed show mean±sd across seeds (sample sd). "pending" = the run has not finished yet; the row fills in when `python tools/sync_ablation_doc.py` is re-run.
+
+
+### 14.1 Where every expected value comes from
+
+| Expected value | Source |
+|:--|:--|
+| Accuracy floor | computed from the data: accuracy of a model that predicts no landslide anywhere (background-pixel share of the split). Bijie test 0.972, Sikkim 0.944. An accuracy close to this floor means nothing was detected (LinkNet on Bijie: accuracy 0.972 with F1 0.000). |
+| L4S F1 >= 0.70, P >= 0.70 | Ghorbanzadeh et al. 2022 (Landslide4Sense paper, Table I, hold-out patches): U-Net P 0.799 / R 0.622 / F1 0.699, ResU-Net F1 0.717, DeepLab-v3+ 0.658, LinkNet 0.669. |
+| Image sensitivity / specificity / AUROC | the manuscript's own presence-detection table (validation): L4S 0.905 / 0.875 / 0.909, Bijie 0.955 / 0.878 / 0.956. A test-set value well below means the validation number does not generalise. |
+| Bijie pooled F1 >= 0.64 | no peer-reviewed pooled Bijie test number has been read (Ji et al. 2020 is not available to us); 0.64 is the best paper-regime ablation (`fm_loss_off` 0.636). The full model must beat its own ablations, and every retrained baseline, to support its claims. |
+| Sikkim F1 >= 0.5 x Bijie test F1, AUROC >= 0.80 | our own target for "retains a clearly useful fraction" (Part I, section 6). No published benchmark exists for this test set. The 0.5 ratio was written down on 2026-12-13, after the pilot Sikkim results, so it is a reporting threshold, not a pre-registered prediction. |
+| CI half-width | a 95 % bootstrap CI (1000 resamples of test images) narrower than the gap being claimed; if CIs overlap, "better" cannot be claimed. |
+| Threshold mid-range | a threshold of 0.01 or 0.95 chosen on validation means the probabilities are badly calibrated or the model collapsed. |
+
+### 14.2 Verification of training against the manuscript (validation, manuscript metric)
+
+
+#### 14.2 a. Verification on Bijie: manuscript metric, best-epoch validation
+
+Same metric as the manuscript tables (per-image ratios with eps 1e-6, averaged per batch; threshold 0.5 for baselines as in the baseline scripts, 0.6 for TriEncoderCFMNet as in `train.py`). Verdict: |dF1| <= 0.03 reproduced, <= 0.06 close, otherwise not reproduced.
+
+| Manuscript row | Manuscript: best ep | Accuracy | Precision | Recall | F1 | IoU | Retrained: seeds | best ep | Accuracy | Precision | Recall | F1 | IoU | dF1 | Verdict |
+|:--|--:|:--|:--|:--|:--|:--|--:|:--|:--|:--|:--|:--|:--|--:|:--|
+| *Expected (good paper)* | - | - | - | - | - | - | - | - | *within 0.03 of manuscript* | *within 0.03* | *within 0.03* | *within 0.03* | *within 0.03* | *<= 0.03* | *reproduced* |
+| UNet | 79 | 0.987 | 0.891 | 0.933 | 0.873 | 0.842 | 0 | pending | | | | | | | |
+| DeepLabV3+ | 92 | 0.989 | 0.929 | 0.966 | 0.927 | 0.899 | 0 | pending | | | | | | | |
+| TransUNet | 89 | 0.983 | 0.889 | 0.908 | 0.845 | 0.815 | 0 | pending | | | | | | | |
+| ShapeFormer | 86 | 0.984 | 0.892 | 0.899 | 0.840 | 0.810 | 0 | pending | | | | | | | |
+| RMAU-Net | 77 | 0.981 | 0.859 | 0.924 | 0.830 | 0.798 | 0 | pending | | | | | | | |
+| DEP-UNet | 96 | 0.982 | 0.850 | 0.934 | 0.831 | 0.799 | 0 | pending | | | | | | | |
+| EMR-HRNet | 89 | 0.983 | 0.903 | 0.905 | 0.846 | 0.818 | 0 | pending | | | | | | | |
+| GMNet | 75 | 0.983 | 0.900 | 0.909 | 0.855 | 0.825 | 0 | pending | | | | | | | |
+| Dual-Stream UNet | 58 | 0.986 | 0.902 | 0.928 | 0.875 | 0.843 | 0 | pending | | | | | | | |
+| Dual-Stream Gated | 99 | 0.988 | 0.928 | 0.929 | 0.897 | 0.869 | 0 | pending | | | | | | | |
+| TriEncoderCFMNet | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | 0 | pending | | | | | | | |
+| LinkNet | not in manuscript table | - | - | - | - | - | 1 | 1 | 0.974 | 1.000 | 0.733 | **0.733** | 0.733 | - | nothing to verify against |
+
+#### 14.2 b. Verification on Landslide4Sense: manuscript metric, best-epoch validation
+
+Same metric as the manuscript tables (per-image ratios with eps 1e-6, averaged per batch; threshold 0.5 for baselines as in the baseline scripts, 0.6 for TriEncoderCFMNet as in `train.py`). Verdict: |dF1| <= 0.03 reproduced, <= 0.06 close, otherwise not reproduced.
+
+| Manuscript row | Manuscript: best ep | Accuracy | Precision | Recall | F1 | IoU | Retrained: seeds | best ep | Accuracy | Precision | Recall | F1 | IoU | dF1 | Verdict |
+|:--|--:|:--|:--|:--|:--|:--|--:|:--|:--|:--|:--|:--|:--|--:|:--|
+| *Expected (good paper)* | - | - | - | - | - | - | - | - | *within 0.03 of manuscript* | *within 0.03* | *within 0.03* | *within 0.03* | *within 0.03* | *<= 0.03* | *reproduced* |
+| UNet | 93 | 0.984 | 0.795 | 0.719 | 0.680 | 0.611 | 0 | pending | | | | | | | |
+| LinkNet | 99 | 0.973 | 0.487 | 0.735 | 0.431 | 0.359 | 1 | 141 | 0.979 | 0.537 | 0.718 | **0.481** | 0.406 | +0.050 | close |
+| DeepLabV3+ | 85 | 0.984 | 0.789 | 0.749 | 0.710 | 0.636 | 0 | pending | | | | | | | |
+| TransUNet | 92 | 0.976 | 0.714 | 0.750 | 0.619 | 0.551 | 0 | pending | | | | | | | |
+| ShapeFormer | 95 | 0.975 | 0.675 | 0.802 | 0.632 | 0.560 | 0 | pending | | | | | | | |
+| RMAU-Net | 83 | 0.977 | 0.691 | 0.756 | 0.618 | 0.548 | 0 | pending | | | | | | | |
+| DEP-UNet | 82 | 0.977 | 0.669 | 0.770 | 0.603 | 0.535 | 0 | pending | | | | | | | |
+| EMR-HRNet | 94 | 0.975 | 0.674 | 0.784 | 0.627 | 0.557 | 0 | pending | | | | | | | |
+| GMNet | 79 | 0.978 | 0.669 | 0.779 | 0.616 | 0.545 | 0 | pending | | | | | | | |
+| Dual-Stream UNet | 95 | 0.986 | 0.713 | 0.779 | 0.656 | 0.581 | 0 | pending | | | | | | | |
+| Dual-Stream Gated | 23 | 0.987 | 0.829 | 0.730 | 0.710 | 0.634 | 0 | pending | | | | | | | |
+| TriEncoderCFMNet | 111 | 0.986 | 0.810 | 0.743 | 0.705 | 0.632 | 0 | pending | | | | | | | |
+
+### 14.3 Bijie held-out test (278 images: 77 with landslides, 201 without)
+
+
+#### 14.3 a. Bijie test, all models, pooled pixel metrics, threshold frozen from validation
+
+Checkpoint and threshold chosen on the 554 validation images only; the test images are used once.
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *> 0.972 (predict-nothing floor)* | *>= 0.60* | *>= 0.60* | *>= 0.64 and > best baseline* | *>= 0.47* | *half-width <= 0.05; no overlap with best baseline* | *>= 0.55* | *>= 0.95 (ms val 0.955)* | *>= 0.88 (ms val 0.878)* | *>= 0.95 (ms val 0.956)* | *mid-range 0.2-0.8* | *converged before budget* |
+| ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
+| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.972 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.643 | 0.010 | 1/150 |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` | 1 | 0.979 | 0.629 | 0.561 | **0.593** | 0.421 | [0.517, 0.660] | 0.526 | 0.909 | 0.791 | 0.928 | 0.010 | 96/150 |
+| w/o DEM stream `no_dem` | 1 | 0.979 | 0.618 | 0.607 | **0.612** | 0.441 | [0.539, 0.672] | 0.559 | 0.870 | 0.851 | 0.917 | 0.125 | 93/150 |
+| w/o context stream `no_ctx` | 1 | 0.980 | 0.641 | 0.617 | **0.629** | 0.459 | [0.558, 0.687] | 0.565 | 0.883 | 0.806 | 0.921 | 0.200 | 138/150 |
+| RGB stream only `rgb_only` | 1 | 0.970 | 0.459 | 0.468 | **0.464** | 0.302 | [0.385, 0.532] | 0.471 | 0.987 | 0.557 | 0.909 | 0.050 | 101/150 |
+| context stream only `ctx_only` | 1 | 0.970 | 0.461 | 0.493 | **0.477** | 0.313 | [0.400, 0.543] | 0.510 | 0.935 | 0.567 | 0.858 | 0.100 | 122/150 |
+| no topography anywhere `info_no_topo` | 1 | 0.978 | 0.620 | 0.545 | **0.580** | 0.409 | [0.499, 0.655] | 0.555 | 0.948 | 0.836 | 0.935 | 0.375 | 133/150 |
+| mean fusion `fusion_mean` | 1 | 0.970 | 0.468 | 0.503 | **0.485** | 0.320 | [0.420, 0.544] | 0.506 | 0.935 | 0.493 | 0.887 | 0.350 | 103/150 |
+| concat fusion `fusion_concat` | 1 | 0.973 | 0.512 | 0.493 | **0.503** | 0.336 | [0.425, 0.569] | 0.512 | 0.961 | 0.532 | 0.894 | 0.125 | 124/150 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.975 | 0.550 | 0.643 | **0.593** | 0.421 | [0.519, 0.660] | 0.566 | 0.922 | 0.816 | 0.930 | 0.775 | 149/150 |
+| no CFM branch (aux head only) `aux_only` | 1 | 0.977 | 0.590 | 0.580 | **0.585** | 0.414 | [0.501, 0.659] | 0.540 | 0.896 | 0.761 | 0.923 | 0.050 | 137/150 |
+| CFM loss off `fm_loss_off` | 1 | 0.980 | 0.656 | 0.616 | **0.636** | 0.466 | [0.560, 0.700] | 0.566 | 0.870 | 0.796 | 0.928 | 0.050 | 142/150 |
+| no geomorph loss `no_geo` | 1 | 0.978 | 0.622 | 0.575 | **0.598** | 0.426 | [0.521, 0.664] | 0.549 | 0.870 | 0.811 | 0.908 | 0.030 | 88/150 |
+| no velocity smoothness `no_vsmooth` | 1 | 0.980 | 0.652 | 0.614 | **0.633** | 0.463 | [0.557, 0.696] | 0.582 | 0.883 | 0.761 | 0.917 | 0.175 | 133/150 |
+| BCE+Dice loss `bce_dice` | 1 | 0.978 | 0.615 | 0.563 | **0.588** | 0.416 | [0.511, 0.654] | 0.538 | 0.922 | 0.836 | 0.940 | 0.300 | 58/150 |
+| Tversky 0.5/0.5 `tversky_sym` | 0 | pending (queued) | | | | | | | | | | | |
+| width 24 `width24` | 0 | pending (queued) | | | | | | | | | | | |
+| width 64 `width64` | 0 | pending (queued) | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` | 0 | pending (queued) | | | | | | | | | | | |
+| ***Pilot regime*** (40 ep, bs 32, FP16) | | | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 3 | 0.972±0.001 | 0.499±0.010 | 0.535±0.007 | **0.516±0.008** | 0.348±0.008 | [0.439, 0.583] (seed mean) | 0.505±0.009 | 0.909±0.039 | 0.723±0.006 | 0.908±0.011 | 0.200±0.156 | 32/40, 40/40, 40/40 |
+| w/o RGB stream `no_rgb` | 3 | 0.973±0.001 | 0.514±0.022 | 0.523±0.044 | **0.518±0.033** | 0.350±0.030 | [0.443, 0.587] (seed mean) | 0.477±0.024 | 0.835±0.015 | 0.746±0.026 | 0.879±0.007 | 0.093±0.055 | 30/40, 35/40, 40/40 |
+| w/o DEM stream `no_dem` | 3 | 0.973±0.001 | 0.508±0.011 | 0.538±0.009 | **0.523±0.010** | 0.354±0.009 | [0.450, 0.588] (seed mean) | 0.512±0.004 | 0.900±0.042 | 0.697±0.040 | 0.903±0.012 | 0.300±0.284 | 31/40, 39/40, 37/40 |
+| w/o context stream `no_ctx` | 3 | 0.971±0.002 | 0.480±0.027 | 0.554±0.016 | **0.513±0.009** | 0.345±0.008 | [0.439, 0.581] (seed mean) | 0.512±0.010 | 0.892±0.030 | 0.725±0.028 | 0.902±0.012 | 0.258±0.088 | 39/40, 39/40, 35/40 |
+| RGB stream only `rgb_only` | 1 | 0.965 | 0.390 | 0.459 | **0.422** | 0.267 | [0.347, 0.493] | 0.444 | 0.961 | 0.468 | 0.896 | 0.300 | 39/40 |
+| context stream only `ctx_only` | 1 | 0.964 | 0.371 | 0.414 | **0.391** | 0.243 | [0.320, 0.460] | 0.459 | 0.909 | 0.502 | 0.877 | 0.625 | 39/40 |
+| no topography anywhere `info_no_topo` | 3 | 0.971±0.002 | 0.481±0.028 | 0.509±0.024 | **0.494±0.022** | 0.329±0.019 | [0.415, 0.568] (seed mean) | 0.477±0.014 | 0.853±0.052 | 0.706±0.096 | 0.876±0.018 | 0.165±0.186 | 40/40, 36/40, 38/40 |
+| mean fusion `fusion_mean` | 3 | 0.964±0.002 | 0.383±0.022 | 0.468±0.008 | **0.421±0.017** | 0.267±0.013 | [0.353, 0.486] (seed mean) | 0.476±0.025 | 0.939±0.020 | 0.481±0.053 | 0.897±0.006 | 0.175±0.075 | 37/40, 37/40, 40/40 |
+| concat fusion `fusion_concat` | 3 | 0.967±0.001 | 0.417±0.009 | 0.465±0.003 | **0.440±0.006** | 0.282±0.005 | [0.371, 0.503] (seed mean) | 0.483±0.006 | 0.944±0.027 | 0.489±0.039 | 0.885±0.020 | 0.375±0.421 | 40/40, 40/40, 37/40 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.972 | 0.498 | 0.522 | **0.510** | 0.342 | [0.439, 0.573] | 0.495 | 0.896 | 0.701 | 0.891 | 0.020 | 32/40 |
+| no CFM branch (aux head only) `aux_only` | 3 | 0.974±0.001 | 0.535±0.017 | 0.533±0.021 | **0.534±0.018** | 0.364±0.016 | [0.459, 0.599] (seed mean) | 0.505±0.009 | 0.879±0.015 | 0.748±0.024 | 0.899±0.009 | 0.083±0.038 | 40/40, 39/40, 39/40 |
+| CFM loss off `fm_loss_off` | 1 | 0.974 | 0.534 | 0.543 | **0.538** | 0.368 | [0.462, 0.608] | 0.501 | 0.870 | 0.761 | 0.902 | 0.625 | 32/40 |
+| no geomorph loss `no_geo` | 3 | 0.974±0.001 | 0.532±0.021 | 0.536±0.019 | **0.534±0.020** | 0.364±0.018 | [0.456, 0.601] (seed mean) | 0.510±0.015 | 0.866±0.033 | 0.748±0.043 | 0.913±0.010 | 0.250±0.152 | 32/40, 40/40, 38/40 |
+| no velocity smoothness `no_vsmooth` | 0 | not run | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` | 1 | 0.974 | 0.529 | 0.575 | **0.551** | 0.380 | [0.482, 0.616] | 0.532 | 0.922 | 0.786 | 0.938 | 0.400 | 32/40 |
+| Tversky 0.5/0.5 `tversky_sym` | 1 | 0.973 | 0.506 | 0.554 | **0.529** | 0.360 | [0.454, 0.598] | 0.501 | 0.857 | 0.781 | 0.909 | 0.400 | 36/40 |
+| width 24 `width24` | 1 | 0.973 | 0.511 | 0.502 | **0.506** | 0.339 | [0.431, 0.575] | 0.458 | 0.831 | 0.796 | 0.892 | 0.275 | 38/40 |
+| width 64 `width64` | 1 | 0.973 | 0.518 | 0.535 | **0.526** | 0.357 | [0.452, 0.592] | 0.507 | 0.831 | 0.741 | 0.903 | 0.250 | 37/40 |
+| DEM without slope `no_dem_slope` | 1 | 0.974 | 0.531 | 0.551 | **0.540** | 0.370 | [0.476, 0.598] | 0.531 | 0.935 | 0.692 | 0.921 | 0.150 | 38/40 |
+
+### 14.4 Landslide4Sense held-out split test (379 patches, 70/20/10 split, seed 42)
+
+
+#### 14.4 a. L4S split test, all models
+
+Same protocol as 14.3. The split test comes from the same 3,799 labelled patches as training.
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *> 0.974 (predict-nothing floor)* | *>= 0.70* | *>= 0.65* | *>= 0.70 (U-Net 0.699 / ResU-Net 0.717, L4S paper)* | *>= 0.54* | *half-width <= 0.03* | *>= 0.55* | *>= 0.90 (ms val 0.905)* | *>= 0.87 (ms val 0.875)* | *>= 0.91 (ms val 0.909)* | *mid-range 0.2-0.8* | *converged before budget* |
+| ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
+| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.973 | 0.488 | 0.657 | **0.560** | 0.389 | [0.515, 0.602] | 0.488 | 0.973 | 0.436 | 0.670 | 0.950 | 194/200 |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` | 1 | 0.984 | 0.677 | 0.726 | **0.700** | 0.539 | [0.662, 0.731] | 0.555 | 0.892 | 0.763 | 0.887 | 0.050 | 188/200 |
+| w/o DEM stream `no_dem` | 1 | 0.984 | 0.679 | 0.732 | **0.704** | 0.544 | [0.672, 0.732] | 0.542 | 0.879 | 0.788 | 0.904 | 0.125 | 136/200 |
+| w/o context stream `no_ctx` | 1 | 0.984 | 0.687 | 0.707 | **0.697** | 0.535 | [0.665, 0.724] | 0.543 | 0.906 | 0.763 | 0.884 | 0.425 | 194/200 |
+| RGB stream only `rgb_only` | 1 | 0.979 | 0.587 | 0.634 | **0.609** | 0.438 | [0.571, 0.644] | 0.517 | 0.982 | 0.519 | 0.870 | 0.020 | 171/200 |
+| context stream only `ctx_only` | 1 | 0.984 | 0.681 | 0.719 | **0.700** | 0.538 | [0.664, 0.728] | 0.575 | 0.933 | 0.692 | 0.887 | 0.050 | 198/200 |
+| no topography anywhere `info_no_topo` | 1 | 0.981 | 0.617 | 0.714 | **0.662** | 0.495 | [0.618, 0.701] | 0.525 | 0.906 | 0.724 | 0.864 | 0.075 | 193/200 |
+| mean fusion `fusion_mean` | 1 | 0.984 | 0.682 | 0.725 | **0.703** | 0.542 | [0.669, 0.731] | 0.568 | 0.942 | 0.667 | 0.903 | 0.020 | 188/200 |
+| concat fusion `fusion_concat` | 1 | 0.984 | 0.669 | 0.735 | **0.701** | 0.539 | [0.665, 0.729] | 0.574 | 0.955 | 0.673 | 0.875 | 0.075 | 105/200 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.984 | 0.686 | 0.721 | **0.703** | 0.542 | [0.670, 0.732] | 0.560 | 0.897 | 0.737 | 0.878 | 0.350 | 161/200 |
+| no CFM branch (aux head only) `aux_only` | 1 | 0.984 | 0.670 | 0.748 | **0.707** | 0.546 | [0.672, 0.738] | 0.558 | 0.901 | 0.737 | 0.909 | 0.100 | 166/200 |
+| CFM loss off `fm_loss_off` | 1 | 0.984 | 0.668 | 0.734 | **0.699** | 0.538 | [0.664, 0.731] | 0.563 | 0.924 | 0.718 | 0.890 | 0.125 | 81/200 |
+| no geomorph loss `no_geo` | 1 | 0.984 | 0.681 | 0.735 | **0.707** | 0.547 | [0.673, 0.737] | 0.551 | 0.888 | 0.763 | 0.898 | 0.150 | 125/200 |
+| no velocity smoothness `no_vsmooth` | 0 | pending (queued) | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` | 0 | pending (queued) | | | | | | | | | | | |
+| Tversky 0.5/0.5 `tversky_sym` | 0 | pending (queued) | | | | | | | | | | | |
+| width 24 `width24` | 0 | pending (queued) | | | | | | | | | | | |
+| width 64 `width64` | 0 | pending (queued) | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` | 0 | pending (queued) | | | | | | | | | | | |
+| ***Pilot regime*** (40 ep, bs 32, FP16) | | | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 2 | 0.984±0.000 | 0.679±0.004 | 0.729±0.001 | **0.703±0.002** | 0.542±0.002 | [0.673, 0.731] (seed mean) | 0.543±0.003 | 0.908±0.003 | 0.760±0.023 | 0.899±0.002 | 0.125±0.071 | 35/40, 39/40 |
+| w/o RGB stream `no_rgb` | 2 | 0.984±0.000 | 0.668±0.007 | 0.729±0.000 | **0.697±0.004** | 0.535±0.005 | [0.665, 0.726] (seed mean) | 0.543±0.001 | 0.910±0.013 | 0.740±0.068 | 0.896±0.010 | 0.138±0.053 | 30/40, 29/39 |
+| w/o DEM stream `no_dem` | 2 | 0.984±0.000 | 0.669±0.010 | 0.737±0.005 | **0.701±0.004** | 0.540±0.004 | [0.670, 0.729] (seed mean) | 0.550±0.003 | 0.928±0.000 | 0.728±0.023 | 0.902±0.003 | 0.062±0.018 | 33/40, 34/40 |
+| w/o context stream `no_ctx` | 2 | 0.981±0.000 | 0.621±0.011 | 0.679±0.001 | **0.649±0.005** | 0.480±0.006 | [0.607, 0.684] (seed mean) | 0.526±0.007 | 0.939±0.016 | 0.571±0.063 | 0.870±0.001 | 0.087±0.053 | 37/40, 40/40 |
+| RGB stream only `rgb_only` | 1 | 0.973 | 0.492 | 0.643 | **0.557** | 0.386 | [0.513, 0.597] | 0.488 | 0.973 | 0.385 | 0.831 | 0.075 | 39/40 |
+| context stream only `ctx_only` | 1 | 0.982 | 0.647 | 0.718 | **0.681** | 0.516 | [0.646, 0.711] | 0.549 | 0.937 | 0.647 | 0.887 | 0.125 | 39/40 |
+| no topography anywhere `info_no_topo` | 1 | 0.976 | 0.531 | 0.707 | **0.606** | 0.435 | [0.559, 0.648] | 0.502 | 0.951 | 0.519 | 0.857 | 0.050 | 38/40 |
+| mean fusion `fusion_mean` | 1 | 0.983 | 0.651 | 0.724 | **0.686** | 0.522 | [0.649, 0.715] | 0.557 | 0.937 | 0.686 | 0.882 | 0.150 | 35/40 |
+| concat fusion `fusion_concat` | 1 | 0.982 | 0.643 | 0.729 | **0.683** | 0.519 | [0.648, 0.713] | 0.558 | 0.960 | 0.615 | 0.889 | 0.225 | 32/40 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.984 | 0.667 | 0.737 | **0.700** | 0.538 | [0.667, 0.727] | 0.541 | 0.897 | 0.737 | 0.900 | 0.275 | 35/40 |
+| no CFM branch (aux head only) `aux_only` | 1 | 0.984 | 0.672 | 0.738 | **0.704** | 0.543 | [0.673, 0.730] | 0.556 | 0.915 | 0.744 | 0.894 | 0.275 | 40/40 |
+| CFM loss off `fm_loss_off` | 1 | 0.984 | 0.672 | 0.733 | **0.701** | 0.540 | [0.671, 0.729] | 0.546 | 0.901 | 0.731 | 0.897 | 0.100 | 40/40 |
+| no geomorph loss `no_geo` | 1 | 0.984 | 0.685 | 0.727 | **0.706** | 0.545 | [0.674, 0.733] | 0.547 | 0.910 | 0.737 | 0.892 | 0.100 | 38/40 |
+| no velocity smoothness `no_vsmooth` | 1 | 0.984 | 0.673 | 0.734 | **0.702** | 0.541 | [0.671, 0.730] | 0.541 | 0.910 | 0.763 | 0.901 | 0.100 | 40/40 |
+| BCE+Dice loss `bce_dice` | 1 | 0.984 | 0.667 | 0.745 | **0.704** | 0.543 | [0.673, 0.731] | 0.561 | 0.928 | 0.705 | 0.922 | 0.350 | 40/40 |
+| Tversky 0.5/0.5 `tversky_sym` | 1 | 0.984 | 0.672 | 0.733 | **0.701** | 0.540 | [0.669, 0.729] | 0.538 | 0.888 | 0.776 | 0.897 | 0.800 | 38/40 |
+| width 24 `width24` | 1 | 0.983 | 0.663 | 0.735 | **0.697** | 0.535 | [0.666, 0.724] | 0.555 | 0.928 | 0.679 | 0.899 | 0.200 | 32/40 |
+| width 64 `width64` | 1 | 0.984 | 0.663 | 0.745 | **0.702** | 0.541 | [0.668, 0.731] | 0.558 | 0.919 | 0.731 | 0.890 | 0.300 | 37/40 |
+| DEM without slope `no_dem_slope` | 1 | 0.983 | 0.665 | 0.736 | **0.698** | 0.537 | [0.667, 0.725] | 0.546 | 0.919 | 0.705 | 0.900 | 0.175 | 33/40 |
+
+### 14.5 Landslide4Sense official test (800 patches, never used for training or selection)
+
+
+#### 14.5 a. L4S official 800-patch test, all models
+
+The strongest in-domain test in this revision: the official competition test set, threshold frozen from the split validation.
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *> 0.981 (predict-nothing floor)* | *>= 0.70* | *>= 0.65* | *>= 0.70 (U-Net 0.699 / ResU-Net 0.717, L4S paper)* | *>= 0.54* | *half-width <= 0.03* | *>= 0.55* | *>= 0.90 (ms val 0.905)* | *>= 0.87 (ms val 0.875)* | *>= 0.91 (ms val 0.909)* | *mid-range 0.2-0.8* | *converged before budget* |
+| ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
+| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.979 | 0.444 | 0.468 | **0.455** | 0.295 | [0.417, 0.495] | 0.400 | 0.896 | 0.322 | 0.603 | 0.950 | 194/200 |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` | 1 | 0.983 | 0.554 | 0.638 | **0.593** | 0.422 | [0.544, 0.640] | 0.474 | 0.871 | 0.754 | 0.861 | 0.050 | 188/200 |
+| w/o DEM stream `no_dem` | 1 | 0.985 | 0.594 | 0.633 | **0.613** | 0.442 | [0.568, 0.650] | 0.469 | 0.864 | 0.735 | 0.871 | 0.125 | 136/200 |
+| w/o context stream `no_ctx` | 1 | 0.985 | 0.623 | 0.485 | **0.546** | 0.375 | [0.487, 0.600] | 0.361 | 0.718 | 0.769 | 0.814 | 0.425 | 194/200 |
+| RGB stream only `rgb_only` | 1 | 0.982 | 0.541 | 0.425 | **0.476** | 0.312 | [0.446, 0.510] | 0.398 | 0.890 | 0.436 | 0.750 | 0.020 | 171/200 |
+| context stream only `ctx_only` | 1 | 0.983 | 0.535 | 0.621 | **0.575** | 0.404 | [0.532, 0.613] | 0.488 | 0.922 | 0.492 | 0.776 | 0.050 | 198/200 |
+| no topography anywhere `info_no_topo` | 1 | 0.984 | 0.585 | 0.469 | **0.521** | 0.352 | [0.451, 0.579] | 0.366 | 0.763 | 0.758 | 0.791 | 0.075 | 193/200 |
+| mean fusion `fusion_mean` | 1 | 0.984 | 0.557 | 0.638 | **0.594** | 0.423 | [0.552, 0.630] | 0.498 | 0.937 | 0.447 | 0.786 | 0.020 | 188/200 |
+| concat fusion `fusion_concat` | 1 | 0.983 | 0.544 | 0.659 | **0.596** | 0.424 | [0.554, 0.632] | 0.506 | 0.922 | 0.405 | 0.738 | 0.075 | 105/200 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.986 | 0.641 | 0.592 | **0.616** | 0.445 | [0.568, 0.655] | 0.456 | 0.840 | 0.773 | 0.881 | 0.350 | 161/200 |
+| no CFM branch (aux head only) `aux_only` | 1 | 0.986 | 0.625 | 0.638 | **0.631** | 0.461 | [0.585, 0.671] | 0.456 | 0.823 | 0.803 | 0.847 | 0.100 | 166/200 |
+| CFM loss off `fm_loss_off` | 1 | 0.984 | 0.570 | 0.675 | **0.618** | 0.447 | [0.570, 0.658] | 0.470 | 0.853 | 0.769 | 0.874 | 0.125 | 81/200 |
+| no geomorph loss `no_geo` | 1 | 0.985 | 0.599 | 0.614 | **0.606** | 0.435 | [0.554, 0.651] | 0.422 | 0.778 | 0.792 | 0.855 | 0.150 | 125/200 |
+| no velocity smoothness `no_vsmooth` | 0 | pending (queued) | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` | 0 | pending (queued) | | | | | | | | | | | |
+| Tversky 0.5/0.5 `tversky_sym` | 0 | pending (queued) | | | | | | | | | | | |
+| width 24 `width24` | 0 | pending (queued) | | | | | | | | | | | |
+| width 64 `width64` | 0 | pending (queued) | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` | 0 | pending (queued) | | | | | | | | | | | |
+| ***Pilot regime*** (40 ep, bs 32, FP16) | | | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 2 | 0.984±0.000 | 0.566±0.005 | 0.648±0.022 | **0.604±0.007** | 0.433±0.007 | [0.559, 0.646] (seed mean) | 0.470±0.018 | 0.879±0.037 | 0.731±0.000 | 0.890±0.005 | 0.125±0.071 | 35/40, 39/40 |
+| w/o RGB stream `no_rgb` | 2 | 0.983±0.000 | 0.532±0.004 | 0.683±0.017 | **0.598±0.004** | 0.427±0.004 | [0.551, 0.643] (seed mean) | 0.489±0.003 | 0.902±0.007 | 0.705±0.054 | 0.892±0.018 | 0.138±0.053 | 30/40, 29/39 |
+| w/o DEM stream `no_dem` | 2 | 0.983±0.000 | 0.546±0.001 | 0.647±0.034 | **0.592±0.014** | 0.421±0.014 | [0.543, 0.637] (seed mean) | 0.478±0.003 | 0.900±0.012 | 0.729±0.013 | 0.897±0.002 | 0.062±0.018 | 33/40, 34/40 |
+| w/o context stream `no_ctx` | 2 | 0.985±0.000 | 0.632±0.008 | 0.471±0.040 | **0.539±0.023** | 0.369±0.022 | [0.482, 0.589] (seed mean) | 0.403±0.033 | 0.814±0.038 | 0.708±0.032 | 0.847±0.014 | 0.087±0.053 | 37/40, 40/40 |
+| RGB stream only `rgb_only` | 1 | 0.979 | 0.428 | 0.400 | **0.413** | 0.261 | [0.372, 0.452] | 0.395 | 0.907 | 0.364 | 0.731 | 0.075 | 39/40 |
+| context stream only `ctx_only` | 1 | 0.982 | 0.526 | 0.657 | **0.585** | 0.413 | [0.542, 0.621] | 0.488 | 0.899 | 0.470 | 0.786 | 0.125 | 39/40 |
+| no topography anywhere `info_no_topo` | 1 | 0.982 | 0.525 | 0.421 | **0.467** | 0.305 | [0.416, 0.513] | 0.409 | 0.879 | 0.576 | 0.823 | 0.050 | 38/40 |
+| mean fusion `fusion_mean` | 1 | 0.983 | 0.531 | 0.649 | **0.584** | 0.413 | [0.543, 0.622] | 0.493 | 0.912 | 0.443 | 0.792 | 0.150 | 35/40 |
+| concat fusion `fusion_concat` | 1 | 0.984 | 0.556 | 0.642 | **0.596** | 0.424 | [0.556, 0.634] | 0.495 | 0.910 | 0.466 | 0.796 | 0.225 | 32/40 |
+| channel-gate fusion `fusion_channelgate` | 1 | 0.983 | 0.542 | 0.663 | **0.597** | 0.425 | [0.550, 0.641] | 0.481 | 0.901 | 0.765 | 0.897 | 0.275 | 35/40 |
+| no CFM branch (aux head only) `aux_only` | 1 | 0.984 | 0.558 | 0.664 | **0.607** | 0.436 | [0.560, 0.649] | 0.488 | 0.888 | 0.731 | 0.892 | 0.275 | 40/40 |
+| CFM loss off `fm_loss_off` | 1 | 0.984 | 0.561 | 0.624 | **0.591** | 0.419 | [0.535, 0.640] | 0.486 | 0.890 | 0.739 | 0.898 | 0.100 | 40/40 |
+| no geomorph loss `no_geo` | 1 | 0.983 | 0.536 | 0.661 | **0.592** | 0.421 | [0.545, 0.636] | 0.475 | 0.899 | 0.746 | 0.890 | 0.100 | 38/40 |
+| no velocity smoothness `no_vsmooth` | 1 | 0.984 | 0.580 | 0.630 | **0.604** | 0.432 | [0.554, 0.650] | 0.484 | 0.896 | 0.754 | 0.902 | 0.100 | 40/40 |
+| BCE+Dice loss `bce_dice` | 1 | 0.985 | 0.611 | 0.591 | **0.601** | 0.430 | [0.541, 0.654] | 0.481 | 0.868 | 0.731 | 0.905 | 0.350 | 40/40 |
+| Tversky 0.5/0.5 `tversky_sym` | 1 | 0.983 | 0.529 | 0.686 | **0.598** | 0.426 | [0.550, 0.640] | 0.486 | 0.910 | 0.727 | 0.887 | 0.800 | 38/40 |
+| width 24 `width24` | 1 | 0.983 | 0.534 | 0.655 | **0.588** | 0.417 | [0.542, 0.632] | 0.495 | 0.925 | 0.682 | 0.911 | 0.200 | 32/40 |
+| width 64 `width64` | 1 | 0.985 | 0.590 | 0.616 | **0.603** | 0.431 | [0.555, 0.645] | 0.459 | 0.851 | 0.758 | 0.891 | 0.300 | 37/40 |
+| DEM without slope `no_dem_slope` | 1 | 0.984 | 0.578 | 0.639 | **0.607** | 0.436 | [0.559, 0.649] | 0.485 | 0.884 | 0.727 | 0.893 | 0.175 | 33/40 |
+
+### 14.6 Sikkim (NE India) zero-shot: trained on Bijie, never trained or tuned on Sikkim
+
+
+#### 14.6 a. Sikkim, all 714 chips (238 with landslides, 476 without)
+
+Threshold frozen from Bijie validation. Oracle F1 = best F1 if the threshold were tuned on Sikkim itself (an upper bound, not a result).
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs | Oracle F1 (thr tuned on Sikkim) | Transfer = Sikkim F1 / Bijie test F1 |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *> 0.944 (predict-nothing floor)* | *>= 0.30* | *>= 0.30* | *>= 0.50 x Bijie test F1 (~0.30)* | *>= 0.18* | *lower bound above best baseline's* | *>= 0.30* | *>= 0.80* | *>= 0.70* | *>= 0.80* | *frozen from Bijie val* | *-* | *within 0.03 of frozen-threshold F1* | *>= 0.50* |
+| UNet (baseline) | 0 | pending | | | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.944 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.524 | 0.010 | - | 0.000 | - |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` - paper regime | 1 | 0.932 | 0.291 | 0.159 | **0.206** | 0.115 | [0.173, 0.240] | 0.172 | 0.798 | 0.523 | 0.714 | 0.010 | - | 0.206 | 0.35 |
+| w/o DEM stream `no_dem` - paper regime | 1 | 0.924 | 0.247 | 0.182 | **0.210** | 0.117 | [0.177, 0.241] | 0.185 | 0.790 | 0.414 | 0.674 | 0.125 | - | 0.218 | 0.34 |
+| w/o context stream `no_ctx` - paper regime | 1 | 0.924 | 0.258 | 0.201 | **0.226** | 0.127 | [0.192, 0.260] | 0.201 | 0.790 | 0.515 | 0.719 | 0.200 | - | 0.236 | 0.36 |
+| RGB stream only `rgb_only` - paper regime | 1 | 0.917 | 0.175 | 0.133 | **0.151** | 0.082 | [0.120, 0.183] | 0.146 | 0.849 | 0.387 | 0.669 | 0.050 | - | 0.161 | 0.33 |
+| context stream only `ctx_only` - paper regime | 1 | 0.922 | 0.201 | 0.135 | **0.162** | 0.088 | [0.129, 0.198] | 0.154 | 0.849 | 0.382 | 0.681 | 0.100 | - | 0.174 | 0.34 |
+| no topography anywhere `info_no_topo` - paper regime | 1 | 0.919 | 0.221 | 0.184 | **0.201** | 0.112 | [0.169, 0.231] | 0.197 | 0.828 | 0.389 | 0.689 | 0.375 | - | 0.209 | 0.35 |
+| mean fusion `fusion_mean` - paper regime | 1 | 0.916 | 0.179 | 0.145 | **0.160** | 0.087 | [0.125, 0.197] | 0.161 | 0.828 | 0.471 | 0.692 | 0.350 | - | 0.182 | 0.33 |
+| concat fusion `fusion_concat` - paper regime | 1 | 0.922 | 0.203 | 0.140 | **0.166** | 0.090 | [0.132, 0.199] | 0.158 | 0.845 | 0.355 | 0.659 | 0.125 | - | 0.177 | 0.33 |
+| channel-gate fusion `fusion_channelgate` - paper regime | 1 | 0.913 | 0.214 | 0.209 | **0.211** | 0.118 | [0.182, 0.241] | 0.199 | 0.828 | 0.378 | 0.676 | 0.775 | - | 0.222 | 0.36 |
+| no CFM branch (aux head only) `aux_only` - paper regime | 1 | 0.931 | 0.285 | 0.165 | **0.209** | 0.117 | [0.176, 0.242] | 0.188 | 0.773 | 0.519 | 0.714 | 0.050 | - | 0.218 | 0.36 |
+| CFM loss off `fm_loss_off` - paper regime | 1 | 0.919 | 0.236 | 0.204 | **0.219** | 0.123 | [0.186, 0.249] | 0.207 | 0.853 | 0.418 | 0.711 | 0.050 | - | 0.224 | 0.34 |
+| no geomorph loss `no_geo` - paper regime | 1 | 0.925 | 0.241 | 0.163 | **0.195** | 0.108 | [0.167, 0.226] | 0.176 | 0.811 | 0.464 | 0.716 | 0.030 | - | 0.202 | 0.33 |
+| no velocity smoothness `no_vsmooth` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| Tversky 0.5/0.5 `tversky_sym` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| width 24 `width24` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| width 64 `width64` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - pilot regime | 3 | 0.930±0.002 | 0.279±0.004 | 0.164±0.017 | **0.206±0.012** | 0.115±0.008 | [0.169, 0.247] (seed mean) | 0.173±0.016 | 0.718±0.051 | 0.562±0.027 | 0.703±0.014 | 0.200±0.156 | - | 0.229±0.011 | 0.40 |
+| w/o RGB stream `no_rgb` - pilot regime | 3 | 0.931±0.004 | 0.287±0.025 | 0.161±0.010 | **0.205±0.002** | 0.114±0.001 | [0.167, 0.245] (seed mean) | 0.164±0.008 | 0.709±0.046 | 0.564±0.041 | 0.686±0.020 | 0.093±0.055 | - | 0.226±0.005 | 0.40 |
+| w/o DEM stream `no_dem` - pilot regime | 3 | 0.930±0.001 | 0.266±0.013 | 0.151±0.020 | **0.192±0.019** | 0.106±0.012 | [0.157, 0.229] (seed mean) | 0.161±0.014 | 0.688±0.030 | 0.519±0.015 | 0.672±0.015 | 0.300±0.284 | - | 0.218±0.018 | 0.37 |
+| w/o context stream `no_ctx` - pilot regime | 3 | 0.931±0.003 | 0.281±0.013 | 0.154±0.020 | **0.198±0.014** | 0.110±0.008 | [0.163, 0.236] (seed mean) | 0.165±0.014 | 0.700±0.049 | 0.602±0.037 | 0.707±0.008 | 0.258±0.088 | - | 0.241±0.006 | 0.39 |
+| no topography anywhere `info_no_topo` - pilot regime | 3 | 0.932±0.001 | 0.248±0.004 | 0.113±0.007 | **0.155±0.007** | 0.084±0.004 | [0.120, 0.193] (seed mean) | 0.129±0.005 | 0.587±0.068 | 0.601±0.085 | 0.640±0.023 | 0.165±0.186 | - | 0.178±0.016 | 0.31 |
+| mean fusion `fusion_mean` - pilot regime | 3 | 0.927±0.001 | 0.218±0.005 | 0.123±0.010 | **0.157±0.009** | 0.085±0.005 | [0.128, 0.189] (seed mean) | 0.153±0.010 | 0.783±0.046 | 0.483±0.037 | 0.690±0.003 | 0.175±0.075 | - | 0.194±0.009 | 0.37 |
+| concat fusion `fusion_concat` - pilot regime | 3 | 0.926±0.001 | 0.226±0.003 | 0.135±0.003 | **0.169±0.003** | 0.092±0.001 | [0.141, 0.199] (seed mean) | 0.159±0.004 | 0.807±0.028 | 0.454±0.032 | 0.690±0.006 | 0.375±0.421 | - | 0.200±0.006 | 0.38 |
+| no CFM branch (aux head only) `aux_only` - pilot regime | 3 | 0.929±0.003 | 0.266±0.015 | 0.155±0.018 | **0.195±0.011** | 0.108±0.007 | [0.159, 0.234] (seed mean) | 0.165±0.015 | 0.718±0.058 | 0.526±0.067 | 0.684±0.008 | 0.083±0.038 | - | 0.213±0.011 | 0.37 |
+| no geomorph loss `no_geo` - pilot regime | 3 | 0.930±0.003 | 0.278±0.019 | 0.154±0.020 | **0.197±0.016** | 0.109±0.010 | [0.162, 0.236] (seed mean) | 0.166±0.015 | 0.704±0.034 | 0.564±0.040 | 0.698±0.002 | 0.250±0.152 | - | 0.222±0.011 | 0.37 |
+
+#### 14.6 b. Sikkim QC subset (532 chips: the 56 positives whose scar is visible + all 476 negatives)
+
+Removes positives where the 2011 scar is not visible on the 2014 image (pre-registered visibility QC), so label noise does not drive the score.
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *> 0.983 (predict-nothing floor)* | *>= 0.30* | *>= 0.30* | *>= 0.50 x Bijie test F1 (~0.30)* | *>= 0.18* | *lower bound above best baseline's* | *>= 0.30* | *>= 0.80* | *>= 0.70* | *>= 0.80* | *frozen from Bijie val* | *-* |
+| UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.983 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.647 | 0.010 | - |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` - paper regime | 1 | 0.969 | 0.182 | 0.240 | **0.207** | 0.115 | [0.146, 0.264] | 0.294 | 0.804 | 0.523 | 0.770 | 0.010 | - |
+| w/o DEM stream `no_dem` - paper regime | 1 | 0.959 | 0.135 | 0.266 | **0.179** | 0.098 | [0.127, 0.234] | 0.312 | 0.875 | 0.414 | 0.750 | 0.125 | - |
+| w/o context stream `no_ctx` - paper regime | 1 | 0.960 | 0.150 | 0.293 | **0.198** | 0.110 | [0.142, 0.260] | 0.335 | 0.821 | 0.515 | 0.770 | 0.200 | - |
+| RGB stream only `rgb_only` - paper regime | 1 | 0.953 | 0.081 | 0.174 | **0.111** | 0.058 | [0.069, 0.158] | 0.239 | 0.804 | 0.387 | 0.695 | 0.050 | - |
+| context stream only `ctx_only` - paper regime | 1 | 0.958 | 0.090 | 0.168 | **0.117** | 0.062 | [0.074, 0.171] | 0.240 | 0.839 | 0.382 | 0.688 | 0.100 | - |
+| no topography anywhere `info_no_topo` - paper regime | 1 | 0.953 | 0.128 | 0.307 | **0.181** | 0.099 | [0.126, 0.240] | 0.346 | 0.911 | 0.389 | 0.767 | 0.375 | - |
+| mean fusion `fusion_mean` - paper regime | 1 | 0.951 | 0.081 | 0.187 | **0.113** | 0.060 | [0.067, 0.168] | 0.267 | 0.857 | 0.471 | 0.712 | 0.350 | - |
+| concat fusion `fusion_concat` - paper regime | 1 | 0.957 | 0.088 | 0.168 | **0.116** | 0.061 | [0.072, 0.161] | 0.250 | 0.875 | 0.355 | 0.690 | 0.125 | - |
+| channel-gate fusion `fusion_channelgate` - paper regime | 1 | 0.948 | 0.123 | 0.343 | **0.181** | 0.100 | [0.127, 0.232] | 0.348 | 0.929 | 0.378 | 0.782 | 0.775 | - |
+| no CFM branch (aux head only) `aux_only` - paper regime | 1 | 0.968 | 0.177 | 0.254 | **0.209** | 0.116 | [0.141, 0.272] | 0.328 | 0.857 | 0.519 | 0.778 | 0.050 | - |
+| CFM loss off `fm_loss_off` - paper regime | 1 | 0.954 | 0.142 | 0.342 | **0.201** | 0.111 | [0.145, 0.257] | 0.372 | 0.911 | 0.418 | 0.796 | 0.050 | - |
+| no geomorph loss `no_geo` - paper regime | 1 | 0.961 | 0.159 | 0.302 | **0.208** | 0.116 | [0.153, 0.261] | 0.325 | 0.929 | 0.464 | 0.812 | 0.030 | - |
+| no velocity smoothness `no_vsmooth` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| Tversky 0.5/0.5 `tversky_sym` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| width 24 `width24` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| width 64 `width64` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - pilot regime | 3 | 0.969±0.001 | 0.203±0.008 | 0.296±0.039 | **0.240±0.019** | 0.137±0.012 | [0.164, 0.307] (seed mean) | 0.332±0.040 | 0.827±0.052 | 0.562±0.027 | 0.777±0.025 | 0.200±0.156 | - |
+| w/o RGB stream `no_rgb` - pilot regime | 3 | 0.969±0.003 | 0.202±0.007 | 0.293±0.042 | **0.238±0.009** | 0.135±0.006 | [0.165, 0.306] (seed mean) | 0.324±0.030 | 0.833±0.081 | 0.564±0.041 | 0.779±0.038 | 0.093±0.055 | - |
+| w/o DEM stream `no_dem` - pilot regime | 3 | 0.966±0.001 | 0.166±0.008 | 0.246±0.005 | **0.198±0.007** | 0.110±0.004 | [0.135, 0.258] (seed mean) | 0.296±0.002 | 0.768±0.018 | 0.519±0.015 | 0.732±0.002 | 0.300±0.284 | - |
+| w/o context stream `no_ctx` - pilot regime | 3 | 0.970±0.003 | 0.201±0.018 | 0.263±0.030 | **0.227±0.009** | 0.128±0.006 | [0.155, 0.295] (seed mean) | 0.304±0.025 | 0.780±0.027 | 0.602±0.037 | 0.758±0.008 | 0.258±0.088 | - |
+| no topography anywhere `info_no_topo` - pilot regime | 3 | 0.969±0.001 | 0.174±0.011 | 0.215±0.012 | **0.192±0.009** | 0.106±0.006 | [0.127, 0.257] (seed mean) | 0.264±0.008 | 0.714±0.047 | 0.601±0.085 | 0.718±0.018 | 0.165±0.186 | - |
+| mean fusion `fusion_mean` - pilot regime | 3 | 0.963±0.001 | 0.120±0.003 | 0.189±0.008 | **0.147±0.003** | 0.079±0.002 | [0.094, 0.202] (seed mean) | 0.271±0.016 | 0.786±0.018 | 0.483±0.037 | 0.715±0.009 | 0.175±0.075 | - |
+| concat fusion `fusion_concat` - pilot regime | 3 | 0.962±0.001 | 0.121±0.001 | 0.197±0.010 | **0.150±0.004** | 0.081±0.002 | [0.100, 0.200] (seed mean) | 0.269±0.010 | 0.804±0.036 | 0.454±0.032 | 0.711±0.008 | 0.375±0.421 | - |
+| no CFM branch (aux head only) `aux_only` - pilot regime | 3 | 0.967±0.003 | 0.195±0.010 | 0.300±0.031 | **0.235±0.002** | 0.133±0.001 | [0.161, 0.302] (seed mean) | 0.332±0.024 | 0.851±0.063 | 0.526±0.067 | 0.780±0.022 | 0.083±0.038 | - |
+| no geomorph loss `no_geo` - pilot regime | 3 | 0.969±0.003 | 0.206±0.021 | 0.290±0.051 | **0.240±0.028** | 0.136±0.018 | [0.163, 0.307] (seed mean) | 0.328±0.044 | 0.857±0.047 | 0.564±0.040 | 0.782±0.026 | 0.250±0.152 | - |
+
+#### 14.6 c. Sikkim QC positives only (56 chips, scar visible)
+
+How well outlines are drawn when the landslide is visible; specificity and AUROC are undefined (no negatives).
+
+| Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *-* | *>= 0.50* | *>= 0.40* | *>= 0.45* | *>= 0.29* | *-* | *>= 0.40* | *>= 0.85* | *n/a (no negatives)* | *n/a* | *frozen* | *-* |
+| UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| LinkNet (baseline) | 1 | 0.840 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 0.000 | - | 0.010 | - |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | |
+| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | |
+| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | |
+| w/o RGB stream `no_rgb` - paper regime | 1 | 0.848 | 0.559 | 0.240 | **0.336** | 0.202 | [0.246, 0.426] | 0.294 | 0.804 | 0.000 | - | 0.010 | - |
+| w/o DEM stream `no_dem` - paper regime | 1 | 0.852 | 0.581 | 0.266 | **0.365** | 0.223 | [0.274, 0.441] | 0.312 | 0.875 | 0.000 | - | 0.125 | - |
+| w/o context stream `no_ctx` - paper regime | 1 | 0.838 | 0.490 | 0.293 | **0.367** | 0.225 | [0.272, 0.451] | 0.335 | 0.821 | 0.000 | - | 0.200 | - |
+| RGB stream only `rgb_only` - paper regime | 1 | 0.846 | 0.559 | 0.174 | **0.265** | 0.153 | [0.174, 0.352] | 0.239 | 0.804 | 0.000 | - | 0.050 | - |
+| context stream only `ctx_only` - paper regime | 1 | 0.849 | 0.603 | 0.168 | **0.262** | 0.151 | [0.171, 0.349] | 0.240 | 0.839 | 0.000 | - | 0.100 | - |
+| no topography anywhere `info_no_topo` - paper regime | 1 | 0.855 | 0.587 | 0.307 | **0.403** | 0.252 | [0.307, 0.483] | 0.346 | 0.911 | 0.000 | - | 0.375 | - |
+| mean fusion `fusion_mean` - paper regime | 1 | 0.851 | 0.618 | 0.187 | **0.287** | 0.167 | [0.187, 0.392] | 0.267 | 0.857 | 0.000 | - | 0.350 | - |
+| concat fusion `fusion_concat` - paper regime | 1 | 0.846 | 0.568 | 0.168 | **0.259** | 0.149 | [0.172, 0.347] | 0.250 | 0.875 | 0.000 | - | 0.125 | - |
+| channel-gate fusion `fusion_channelgate` - paper regime | 1 | 0.840 | 0.500 | 0.343 | **0.407** | 0.255 | [0.331, 0.477] | 0.348 | 0.929 | 0.000 | - | 0.775 | - |
+| no CFM branch (aux head only) `aux_only` - paper regime | 1 | 0.850 | 0.574 | 0.254 | **0.352** | 0.213 | [0.251, 0.451] | 0.328 | 0.857 | 0.000 | - | 0.050 | - |
+| CFM loss off `fm_loss_off` - paper regime | 1 | 0.847 | 0.535 | 0.342 | **0.417** | 0.264 | [0.321, 0.489] | 0.372 | 0.911 | 0.000 | - | 0.050 | - |
+| no geomorph loss `no_geo` - paper regime | 1 | 0.847 | 0.538 | 0.302 | **0.387** | 0.240 | [0.301, 0.456] | 0.325 | 0.929 | 0.000 | - | 0.030 | - |
+| no velocity smoothness `no_vsmooth` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| BCE+Dice loss `bce_dice` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| Tversky 0.5/0.5 `tversky_sym` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| width 24 `width24` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| width 64 `width64` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| DEM without slope `no_dem_slope` - paper regime | 0 | pending (Bijie run queued) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** - pilot regime | 3 | 0.855±0.001 | 0.595±0.017 | 0.296±0.039 | **0.393±0.032** | 0.245±0.025 | [0.295, 0.482] (seed mean) | 0.332±0.040 | 0.827±0.052 | 0.000±0.000 | - | 0.200±0.156 | - |
+| w/o RGB stream `no_rgb` - pilot regime | 3 | 0.857±0.003 | 0.613±0.041 | 0.293±0.042 | **0.394±0.028** | 0.246±0.022 | [0.295, 0.480] (seed mean) | 0.324±0.030 | 0.833±0.081 | 0.000±0.000 | - | 0.093±0.055 | - |
+| w/o DEM stream `no_dem` - pilot regime | 3 | 0.850±0.005 | 0.573±0.039 | 0.246±0.005 | **0.344±0.012** | 0.208±0.009 | [0.250, 0.429] (seed mean) | 0.296±0.002 | 0.768±0.018 | 0.000±0.000 | - | 0.300±0.284 | - |
+| w/o context stream `no_ctx` - pilot regime | 3 | 0.850±0.001 | 0.567±0.019 | 0.263±0.030 | **0.359±0.026** | 0.219±0.019 | [0.258, 0.446] (seed mean) | 0.304±0.025 | 0.780±0.027 | 0.000±0.000 | - | 0.258±0.088 | - |
+| no topography anywhere `info_no_topo` - pilot regime | 3 | 0.850±0.005 | 0.590±0.048 | 0.215±0.012 | **0.315±0.019** | 0.187±0.013 | [0.218, 0.404] (seed mean) | 0.264±0.008 | 0.714±0.047 | 0.000±0.000 | - | 0.165±0.186 | - |
+| mean fusion `fusion_mean` - pilot regime | 3 | 0.852±0.001 | 0.628±0.018 | 0.189±0.008 | **0.290±0.009** | 0.170±0.006 | [0.194, 0.387] (seed mean) | 0.271±0.016 | 0.786±0.018 | 0.000±0.000 | - | 0.175±0.075 | - |
+| concat fusion `fusion_concat` - pilot regime | 3 | 0.848±0.001 | 0.577±0.005 | 0.197±0.010 | **0.294±0.012** | 0.172±0.008 | [0.208, 0.379] (seed mean) | 0.269±0.010 | 0.804±0.036 | 0.000±0.000 | - | 0.375±0.421 | - |
+| no CFM branch (aux head only) `aux_only` - pilot regime | 3 | 0.855±0.001 | 0.591±0.019 | 0.300±0.031 | **0.397±0.023** | 0.248±0.018 | [0.300, 0.483] (seed mean) | 0.332±0.024 | 0.851±0.063 | 0.000±0.000 | - | 0.083±0.038 | - |
+| no geomorph loss `no_geo` - pilot regime | 3 | 0.857±0.004 | 0.612±0.038 | 0.290±0.051 | **0.391±0.046** | 0.243±0.035 | [0.291, 0.479] (seed mean) | 0.328±0.044 | 0.857±0.047 | 0.000±0.000 | - | 0.250±0.152 | - |
+
+#### 14.6 d. Sikkim with the DEM zeroed at test time (all 714 chips)
+
+Tests whether transfer depends on the DEM source (Copernicus 30 m on Sikkim vs per-tile DEM on Bijie). A model that genuinely uses topography should drop; a model that is robust to the DEM swap should drop less than it gains in-domain.
+
+| Model | Seeds | F1 DEM on | F1 DEM off | Precision DEM off | Recall DEM off | IoU DEM off | AUROC DEM off | Drop in F1 |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|
+| *Expected (good paper)* | - | *see 14.6 a* | *> 0* | - | - | - | - | *> 0 for models that use the DEM; reported, not hidden* |
+| w/o RGB stream `no_rgb` - paper regime | 1 | 0.206 | **0.059** | 0.254 | 0.033 | 0.030 | 0.580 | +0.147 |
+| w/o DEM stream `no_dem` - paper regime | 1 | 0.210 | **0.132** | 0.233 | 0.092 | 0.070 | 0.635 | +0.078 |
+| w/o context stream `no_ctx` - paper regime | 1 | 0.226 | **0.000** | 0.000 | 0.000 | 0.000 | 0.545 | +0.226 |
+| RGB stream only `rgb_only` - paper regime | 1 | 0.151 | **0.151** | 0.175 | 0.133 | 0.082 | 0.669 | +0.000 |
+| context stream only `ctx_only` - paper regime | 1 | 0.162 | **0.096** | 0.219 | 0.061 | 0.050 | 0.645 | +0.066 |
+| no topography anywhere `info_no_topo` - paper regime | 1 | 0.201 | **0.201** | 0.221 | 0.184 | 0.112 | 0.689 | +0.000 |
+| mean fusion `fusion_mean` - paper regime | 1 | 0.160 | **0.006** | 0.293 | 0.003 | 0.003 | 0.590 | +0.154 |
+| concat fusion `fusion_concat` - paper regime | 1 | 0.166 | **0.010** | 0.357 | 0.005 | 0.005 | 0.581 | +0.156 |
+| channel-gate fusion `fusion_channelgate` - paper regime | 1 | 0.211 | **0.114** | 0.211 | 0.078 | 0.061 | 0.702 | +0.097 |
+| no CFM branch (aux head only) `aux_only` - paper regime | 1 | 0.209 | **0.071** | 0.358 | 0.039 | 0.037 | 0.610 | +0.138 |
+| CFM loss off `fm_loss_off` - paper regime | 1 | 0.219 | **0.085** | 0.131 | 0.063 | 0.044 | 0.583 | +0.134 |
+| no geomorph loss `no_geo` - paper regime | 1 | 0.195 | **0.032** | 0.372 | 0.017 | 0.016 | 0.614 | +0.163 |
+| **TriEncoderCFMNet full (ours)** - pilot regime | 3 | 0.206±0.012 | **0.072±0.062** | 0.364±0.083 | 0.043±0.039 | 0.038±0.033 | 0.584±0.132 | +0.134 |
+| w/o RGB stream `no_rgb` - pilot regime | 3 | 0.205±0.002 | **0.049±0.042** | 0.295±0.066 | 0.027±0.024 | 0.025±0.022 | 0.560±0.078 | +0.157 |
+| w/o DEM stream `no_dem` - pilot regime | 3 | 0.192±0.019 | **0.154±0.046** | 0.304±0.029 | 0.108±0.042 | 0.084±0.027 | 0.680±0.007 | +0.038 |
+| w/o context stream `no_ctx` - pilot regime | 3 | 0.198±0.014 | **0.086±0.052** | 0.354±0.109 | 0.053±0.039 | 0.046±0.029 | 0.676±0.015 | +0.112 |
+| no topography anywhere `info_no_topo` - pilot regime | 3 | 0.155±0.007 | **0.155±0.007** | 0.248±0.004 | 0.113±0.007 | 0.084±0.004 | 0.640±0.023 | +0.000 |
+| mean fusion `fusion_mean` - pilot regime | 3 | 0.157±0.009 | **0.056±0.018** | 0.259±0.018 | 0.032±0.011 | 0.029±0.009 | 0.655±0.009 | +0.101 |
+| concat fusion `fusion_concat` - pilot regime | 3 | 0.169±0.003 | **0.037±0.002** | 0.268±0.018 | 0.020±0.001 | 0.019±0.001 | 0.655±0.016 | +0.132 |
+| no CFM branch (aux head only) `aux_only` - pilot regime | 3 | 0.195±0.011 | **0.058±0.038** | 0.331±0.034 | 0.033±0.023 | 0.030±0.020 | 0.618±0.052 | +0.137 |
+| no geomorph loss `no_geo` - pilot regime | 3 | 0.197±0.016 | **0.090±0.068** | 0.316±0.071 | 0.059±0.049 | 0.048±0.037 | 0.629±0.087 | +0.108 |
+
+### 14.7 Inference modes of the full model (Bijie test, L4S official test)
+
+`aux` = auxiliary UNet head (used everywhere above, the honest read-out); `released` = the released K=6 flow read-out (what the manuscript's code returns); `inverse` = flow read-out with the inverse decoder. A good paper should report the mode it uses and show the flow read-out is not worse than `aux`.
+
+| Model / mode | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
+|:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| full, paper regime, Bijie test, `aux` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, Bijie test, `released` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, Bijie test, `inverse` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, L4S official test, `aux` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, L4S official test, `released` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, L4S official test, `inverse` | 0 | pending | | | | | | | | | | | |
+| full, pilot regime, Bijie test, `aux` | 3 | 0.972±0.001 | 0.499±0.010 | 0.535±0.007 | **0.516±0.008** | 0.348±0.008 | [0.439, 0.583] (seed mean) | 0.505±0.009 | 0.909±0.039 | 0.723±0.006 | 0.908±0.011 | 0.200±0.156 | 32/40, 40/40, 40/40 |
+| full, pilot regime, Bijie test, `released` | 3 | 0.925±0.082 | 0.387±0.231 | 0.514±0.282 | **0.350±0.117** | 0.216±0.083 | [0.285, 0.418] (seed mean) | 0.412±0.024 | 0.899±0.101 | 0.409±0.365 | 0.851±0.045 | 0.323±0.543 | 32/40, 40/40, 40/40 |
+| full, pilot regime, Bijie test, `inverse` | 3 | 0.972±0.002 | 0.493±0.029 | 0.510±0.006 | **0.501±0.012** | 0.335±0.011 | [0.424, 0.569] (seed mean) | 0.496±0.005 | 0.894±0.023 | 0.608±0.116 | 0.890±0.016 | 0.017±0.012 | 32/40, 40/40, 40/40 |
+| full, pilot regime, L4S official test, `aux` | 2 | 0.984±0.000 | 0.566±0.005 | 0.648±0.022 | **0.604±0.007** | 0.433±0.007 | [0.559, 0.646] (seed mean) | 0.470±0.018 | 0.879±0.037 | 0.731±0.000 | 0.890±0.005 | 0.125±0.071 | 35/40, 39/40 |
+| full, pilot regime, L4S official test, `released` | 2 | 0.502±0.682 | 0.294±0.390 | 0.815±0.259 | **0.318±0.398** | 0.223±0.289 | [0.292, 0.344] (seed mean) | 0.253±0.288 | 0.924±0.108 | 0.368±0.520 | 0.870±0.027 | 0.015±0.007 | 35/40, 39/40 |
+| full, pilot regime, L4S official test, `inverse` | 2 | 0.984±0.000 | 0.582±0.018 | 0.633±0.038 | **0.606±0.007** | 0.434±0.008 | [0.559, 0.650] (seed mean) | 0.464±0.024 | 0.865±0.055 | 0.765±0.031 | 0.896±0.008 | 0.010±0.000 | 35/40, 39/40 |
+<!-- END AUTO:metrics -->
