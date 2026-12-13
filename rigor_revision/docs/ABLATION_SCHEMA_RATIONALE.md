@@ -3,10 +3,12 @@
 > **How to cite this document:** `rigor_revision/docs/ABLATION_SCHEMA_RATIONALE.md`.
 > Part I (sections 0-7) explains *what* each ablation is, *why* it is in the schema, and *what result a convincing paper needs* (design intent).
 > Part II (sections M, 8-14) explains *what was run*, with which settings and seeds, *what was expected versus what was observed*, the full result tables, the Sikkim test set, and the retrained baselines.
+> Part III (sections 15-17) gives the architecture and configuration of every model and run, the paper's result tables as empty templates, and what every metric in every row must show.
 > The dated decisions are in `research_logs.md` (entries P3-ablation/*, P4-crossregion/*); tables are regenerated from the result files by the scripts named in each section.
 >
 > Contents: 0 Principles · 1 Stream ablations · 2 Fusion ablations · 3 Flow-matching ablations · 4 Loss ablations · 5 Capacity · 6 Non-training experiments · 7 What the schema must say ·
-> 8 Run status · 9 Configurations, seeds, hyperparameters (9.5: is the paper regime exactly the manuscript?) · 10 Expected vs observed · 11 Full ablation tables · 12 Sikkim in depth · 13 Retrained baselines: verification, in-domain and Sikkim tables · **M Metrics (definitions; read first)** · **14 Every run, every metric (all tables, with the values a good paper needs)**
+> 8 Run status · 9 Configurations, seeds, hyperparameters (9.5: is the paper regime exactly the manuscript?) · 10 Expected vs observed · 11 Full ablation tables · 12 Sikkim in depth · 13 Retrained baselines: verification, in-domain and Sikkim tables · **M Metrics (definitions; read first)** · **14 Every run, every metric (all tables, with the values a good paper needs)** ·
+> **15 Architecture and configuration of every model and run (ours, each ablation, each baseline, Sikkim zero-shot)** · **16 Paper result tables (empty templates)** · **17 What every metric in every row must show**
 
 **Status of this document.** It states the *purpose* of every run and the outcome a reviewer-proof paper would need, written as design intent. It contains no results.
 It was written after the first runs existed, so it is not a pre-registration; the dated record of what was actually decided and when is `research_logs.md`.
@@ -924,3 +926,427 @@ Tests whether transfer depends on the DEM source (Copernicus 30 m on Sikkim vs p
 | full, pilot regime, L4S official test, `released` | 2 | 0.502±0.682 | 0.294±0.390 | 0.815±0.259 | **0.318±0.398** | 0.223±0.289 | [0.292, 0.344] (seed mean) | 0.253±0.288 | 0.924±0.108 | 0.368±0.520 | 0.870±0.027 | 0.015±0.007 | 35/40, 39/40 |
 | full, pilot regime, L4S official test, `inverse` | 2 | 0.984±0.000 | 0.582±0.018 | 0.633±0.038 | **0.606±0.007** | 0.434±0.008 | [0.559, 0.650] (seed mean) | 0.464±0.024 | 0.865±0.055 | 0.765±0.031 | 0.896±0.008 | 0.010±0.000 | 35/40, 39/40 |
 <!-- END AUTO:metrics -->
+
+---
+
+# Part III: architectures, run configurations, the paper's result tables, and what every number must show (added 2026-12-13)
+
+Part III is the plan for the results section of the resubmitted paper.
+* **Section 15:** exactly what each network is and how each run is configured: our model, every ablation variant, every baseline, and the Sikkim zero-shot test.
+* **Section 16:** the paper's tables, laid out in their final format and left **empty**. They are filled only from finished runs (the auto-filled working tables are in section 14).
+* **Section 17:** what every metric in every row is supposed to show, and what a successful result looks like. There are deliberately **no numbers**: the expectation is stated as a direction and a size class, judged against the full model's seed noise and confidence interval.
+
+All metrics are those of the manuscript's Bijie and Landslide4Sense tables: **Best Epoch, Accuracy, Precision, Recall, F1, IoU**. The manuscript's presence-detection table adds **Sensitivity, Specificity, False-alarm rate and Image AUROC**.
+* **Every row is measured the same way:** every model, every ablation, every dataset, including Sikkim. Pooled pixel counts, checkpoint and threshold chosen on validation only, test touched once (section M).
+* **Only change from the manuscript:** the manuscript's numbers were best-epoch *validation* scores averaged per image. They are kept only in the supplementary verification table (Table S1).
+
+## 15. Architecture and configuration of every model
+
+### 15.1 TriEncoderCFMNet (full model), layer by layer
+
+Input: three co-registered 256 x 256 tensors per sample. Every channel is min-max normalised per tile.
+
+| Stream | Bijie input | Landslide4Sense input |
+|:--|:--|:--|
+| RGB stream | R, G, B (3 ch, TripleSat 0.8 m) | Sentinel-2 B4, B3, B2 (3 ch, 10 m, resized 128 -> 256) |
+| DEM stream | DEM (1 ch) | ALOS PALSAR DEM, band 14 (1 ch) |
+| Context stream | R, G, B, DEM (4 ch) | R, G, B, NDVI, slope (band 13), DEM (band 14) (6 ch) |
+
+| Block | Structure | Output |
+|:--|:--|:--|
+| **Pyramid encoder** (one per stream, `PyramidEncoder`, width w = 48) | stem 7x7 conv stride 4 + BN + ReLU -> 2 residual blocks (3x3-BN-ReLU-3x3-BN + skip) -> 3x3 conv stride 2 + 2 residual blocks -> 3x3 conv stride 2 + 2 residual blocks | 3 feature maps: 48 ch at 1/4, 96 ch at 1/8, 144 ch at 1/16 of the input |
+| **DEM encoder extra** | a finite-difference slope magnitude sqrt(gx^2 + gy^2) is computed from the DEM inside the network and appended as a 2nd input channel | same three scales |
+| **Trimodal gated fusion** (one per scale, `TrimodalGatedFusion`) | (1) stream weights: global average pool of the 3 concatenated maps -> 1x1 conv (3C -> max(8, C/8)) -> ReLU -> 1x1 conv to 3 -> softmax over streams; (2) mixed = sum of weight x stream; (3) spatial gamma: 1x1 conv 3C -> C, BN, ReLU, depthwise 7x7 conv, sigmoid; (4) output = BN(gamma * mixed + (1 - gamma) * mean of the streams) | fused maps 48 / 96 / 144 ch |
+| **Auxiliary segmentation head** | 3x3 conv (48->48) + BN + ReLU + 1x1 conv to 1 on the 1/4-scale fused map, bilinear upsampling to 256 x 256 | `logits_aux` |
+| **Conditional flow-matching branch** (`VelocityConditionalUNet`, hidden 80, time embedding 128) | predicts a velocity field v(x, t) on a 1-channel mask latent (the mask blurred with sigma 4). It is conditioned on the fused pyramid through FiLM at each scale and has a time embedding | velocity field |
+| **Training of the flow branch** | z = latent of the true mask, eps ~ N(0,1), t ~ U(0,1), x_t = linear interpolation of z and eps; the FM residual is the error of v(x_t, t) against the straight-line target, plus a smoothness penalty between v(x_t, t) and v(x_t, t + 0.1) | two loss terms |
+| **Inference** | `aux` mode: the auxiliary logits only (deterministic). `released` mode: K = 6 Euler steps from noise, untrained 1x1 read-out exactly as released, logits = aux + 0.5 x flow. `inverse` mode: the same with read-out x / sigma. 5 noise draws (seeds 1000-1004) for the flow modes; their pixel counts are averaged | probability map |
+
+**Loss:**
+L = 2.0 · Tversky(alpha 0.6 on FP, beta 0.4 on FN) + 1.0 · FM residual / 576 + 0.05 · velocity smoothness / 576 + 0.15 · geomorphological term.
+* The 576 is max(1, (6·sigma)^2).
+* The geomorphological term is mean(|grad m|^2 / (alpha + |grad DEM|)): it penalises mask edges on flat terrain.
+* Because alpha > beta, the segmentation loss penalises false positives more than missed pixels, so the model is **precision-oriented by design**.
+
+Parameters: 5,936,829 (Bijie, 4-channel context) and 5,941,533 (L4S, 6-channel context). Both are bit-identical to the released model (section 9.5).
+
+### 15.2 Every ablation variant: what changes and what stays
+
+Everything not listed in the "Change" column is identical to `full`: same inputs, same training regime, same seeds, same threshold rule.
+"Seeds" is the number of training seeds in the paper regime: 3 for the 9 core variants, 1 for the others (the pilot regime had the same split).
+
+| Group | Variant | Change from `full` (config in `variants.py`) | Streams | Fusion | CFM branch | Loss terms | Width | Params (Bijie) | Seeds | Question |
+|:--|:--|:--|:--|:--|:--|:--|--:|--:|--:|:--|
+| Reference | `full` | none | RGB, DEM, ctx | gated (softmax + spatial gamma) | yes | seg + FM + smooth + geo | 48 | 5,936,829 | 3 | reference |
+| A. Streams | `no_rgb` | RGB encoder removed | DEM, ctx | gated, k = 2 | yes | all | 48 | 4,563,364 | 3 | is the dedicated optical encoder needed? |
+| | `no_dem` | DEM(+slope) encoder removed | RGB, ctx | gated, k = 2 | yes | all | 48 | 4,565,716 | 3 | is the dedicated terrain encoder needed? |
+| | `no_ctx` | context encoder removed | RGB, DEM | gated, k = 2 | yes | all | 48 | 4,561,012 | 3 | is the third stream needed? |
+| | `rgb_only` | DEM and context encoders removed | RGB | none (k = 1, BN only) | yes | all | 48 | 3,138,748 | 1 | lower bound: optical only |
+| | `ctx_only` | RGB and DEM encoders removed | ctx | none (k = 1) | yes | all | 48 | 3,141,100 | 1 | can the stacked context alone do it? |
+| | `info_no_topo` | DEM and slope zeroed in **every** stream (input-level knock-out; architecture unchanged) | RGB, DEM (zeros), ctx (topo channels zero) | gated | yes | all (geo term sees a flat DEM) | 48 | 5,936,829 | 3 | is topographic information used at all? |
+| B. Fusion | `fusion_mean` | gated fusion -> plain average of the streams | 3 | mean | yes | all | 48 | 5,812,828 | 3 | does learned fusion beat averaging? |
+| | `fusion_concat` | gated fusion -> concat + 1x1 conv + BN + ReLU | 3 | concat | yes | all | 48 | 5,910,172 | 3 | does gating beat a learned linear mix? |
+| | `fusion_channelgate` | spatial gamma removed, softmax stream weights kept | 3 | channel gate | yes | all | 48 | 5,825,373 | 1 | is the per-pixel gamma needed? |
+| C. Flow matching | `aux_only` | velocity UNet and both flow losses removed | 3 | gated | **no** | seg + geo | 48 | 4,156,578 | 3 | does the CFM branch help at all? |
+| | `fm_loss_off` | velocity UNet kept but trained with lambda_fm = lambda_v = 0 | 3 | gated | present, unsupervised | seg + geo | 48 | 5,936,829 | 1 | is it the FM *supervision* that helps, rather than the extra parameters? |
+| D. Loss | `no_geo` | lambda_geo = 0 | 3 | gated | yes | seg + FM + smooth | 48 | 5,936,829 | 3 | does the geomorphological prior help? |
+| | `no_vsmooth` | lambda_v = 0 | 3 | gated | yes | seg + FM + geo | 48 | 5,936,829 | 1 | does velocity smoothness matter? |
+| | `bce_dice` | Tversky -> BCE + Dice | 3 | gated | yes | BCE+Dice + FM + smooth + geo | 48 | 5,936,829 | 1 | is the Tversky choice justified? |
+| | `tversky_sym` | alpha = beta = 0.5 (= Dice) | 3 | gated | yes | all | 48 | 5,936,829 | 1 | does the FP weighting matter? |
+| E. Capacity | `width24` | pyramid width 24 | 3 | gated | yes | all | 24 | 2,756,465 | 1 | is the model capacity-limited? |
+| | `width64` | pyramid width 64 | 3 | gated | yes | all | 64 | 9,198,949 | 1 | does more capacity help? |
+| | `no_dem_slope` | DEM encoder without the internal slope channel | 3 | gated | yes | all | 48 | 5,934,477 | 1 | is the hand-made slope channel needed? |
+
+On Landslide4Sense every variant that keeps the context encoder has 4,704 more parameters (6-channel instead of 4-channel stem).
+
+### 15.3 Every baseline: architecture, inputs and loss
+
+| Manuscript name | What is actually trained (`ablation_study/baseline_models`) | Encoder / decoder | Pretrained | Input, Bijie | Input, L4S | Params | Loss |
+|:--|:--|:--|:--|:--|:--|--:|:--|
+| UNet | `UNetBaseline`, base 32 | 4 conv blocks (32-64-128-256) + bottleneck 512, 4 up blocks with skips | no | RGB (3) | B4, B3, B2, B11, B12, B8A (6) | 7,763,041 (L4S 7,763,905) | Tversky(alpha 0.3 on FP, beta 0.7 on FN) |
+| LinkNet | `LinkNetBaseline`, base 32 | 4 strided convs, 4 transposed convs | no | RGB | RGB | 564,833 | same |
+| DeepLabV3+ | torchvision `deeplabv3_resnet50` (**DeepLabV3, not V3+**) | ResNet-50 + ASPP, no V3+ decoder | **no** | RGB | B8 (NIR), B3, B2 | 39,633,729 | same |
+| TransUNet, ShapeFormer, RMAU-Net, DEP-UNet, EMR-HRNet, GMNet | **one** `TransformerUNetBaseline` for all six | the UNet above + 4-head self-attention at the bottleneck | no | RGB | RGB | 9,864,801 | same |
+| Dual-Stream UNet | `DualStreamUNetBaseline` | two UNets (base 16): RGB stream and terrain stream, 16-ch outputs concatenated + 1x1 head | no | RGB / DEM x3 | RGB / NDVI, slope, DEM | 3,885,697 | same |
+| Dual-Stream Gated (DiGATe) | `DualStreamGateNet` | two EfficientNet-B4 towers + GateFuse + TransUp / UpFlex decoder, deep supervision | **ImageNet, frozen encoders** | RGB / DEM x3 | RGB / NDVI, slope, DEM | 34,721,947 total, 1,237,515 trainable | Tversky + 0.6/0.4 deep supervision + 1e-3 gate regulariser |
+
+Baseline Tversky weights (alpha 0.3, beta 0.7) penalise **missed pixels** more than false alarms, the opposite of ours. In every table, baselines are therefore expected to sit at higher recall and lower precision than TriEncoderCFMNet. That is a property of the losses, not of the architectures, and the paper must say so.
+
+### 15.4 Training configuration of every run
+
+| Setting | TriEncoderCFMNet and all ablations (paper regime) | Baselines, paper regime (main) | Baselines, repo regime (only if verification fails) |
+|:--|:--|:--|:--|
+| Script | `run_variant.py --regime paper` | `baselines/run_baseline.py --regime paper` | `baselines/run_baseline.py --regime repo` |
+| Epochs | Bijie 150, L4S 200, no early stop | Bijie 150, L4S 200 | 100 |
+| Batch | 8 | 8 | 32 |
+| Optimiser | AdamW, lr 3e-4, wd 1e-4 | AdamW, lr 3e-4, wd 1e-4 | Adam, lr 3e-4, wd 1e-4 |
+| Schedule | ReduceLROnPlateau on val pooled F1: factor 0.5, patience 15, cooldown 3, min lr 1e-7 | same | none |
+| Gradient clipping | 1.0 | 1.0 | none |
+| Precision | FP32 | FP32 | FP32 |
+| Augmentation | `AugmentTripleStream(p 0.5)` | `Augment2D` / `AugmentDual2D` (p 0.5: flips, Gaussian noise, CLAHE) | same as paper regime |
+| Checkpoint | best val pooled F1 after threshold sweep | same | same (manuscript metric also tracked) |
+| Threshold grid | {0.01, 0.02, 0.03, 0.05, 0.075, ..., 0.95}, chosen on val, frozen | same | same |
+| Split | 70/20/10, split seed 42 (Bijie 1,941 / 554 / 278; L4S 2,660 / 760 / 379 + official test 800) | same | same |
+| Training seeds | 0, 1, 2 (core variants); 0 (others); L4S full: 0 | Bijie 0, 1, 2; L4S 0 | as needed |
+| Logged for verification | manuscript metric at thr 0.6 (`val_repo_metric_thr06`) | manuscript metric at thr 0.5, val batch 32 | same |
+| Hardware | 1 x Quadro RTX 5000 (16 GB), shared by up to 4 jobs | same | same |
+
+### 15.5 Sikkim zero-shot test configuration
+
+| Item | Setting |
+|:--|:--|
+| Models tested | the Bijie-trained checkpoint of every model (best validation epoch), every seed: TriEncoderCFMNet full, every ablation variant, every baseline |
+| Training on Sikkim | **none**: 0 train and 0 validation images, no fine-tuning, no normalisation statistics from Sikkim, no threshold tuning on Sikkim |
+| Test images | 714 chips, 256 x 256 px at about 1.06 m (Esri Wayback z17, mostly the 2014-12-03 release); 238 positives (Heijenk 2022 polygons), 476 negatives |
+| DEM | Copernicus GLO-30, resampled to the chip grid (Bijie used its own DEM) |
+| Inputs, ours | RGB stream = chip RGB; DEM stream = DEM; context = RGB ‖ DEM (4 ch, same order as Bijie); per-channel min-max per chip |
+| Inputs, baselines | single-stream: RGB min-max; dual-stream: RGB / DEM repeated x3 (as on Bijie) |
+| Threshold | the one chosen on **Bijie validation** for that checkpoint, frozen |
+| Inference modes, ours | `aux` (main), `released` and `inverse` (5 noise draws each, counts averaged) |
+| Subsets reported | all 714; QC subset (56 visible positives + 476 negatives, pre-registered visibility rule); positives only (238); QC positives only (56) |
+| Extra tests | **DEM off**: ours zeroes DEM and slope in every stream; dual-stream baselines zero the terrain stream. **Oracle threshold**: best F1 if the threshold were tuned on Sikkim, reported only as an upper bound |
+| Uncertainty | 95 % CI from 500 bootstrap resamples of chips; mean ± sd over training seeds |
+| Script | `crossregion/eval_crossregion.py` (ours), the `sikkim` block of `baselines/run_baseline.py` (baselines) |
+
+### 15.6 Order of work and the gates between steps
+
+1. **Train** every model on Bijie and Landslide4Sense in the paper regime (15.4).
+2. **Verify** against the manuscript (Table S1): the retrained model's best-epoch validation score in the manuscript's own metric must be within 0.03 F1 of the manuscript ("reproduced") or within 0.06 ("close").
+   * A model that misses this is rerun in the repo regime.
+   * If it still misses, it is reported as "not reproducible with the published code", not silently dropped.
+3. **Test** in-domain: Bijie test, L4S split test, L4S official test (Tables 1-3, 7-9).
+4. **Zero-shot Sikkim** only for models that passed step 2 (Tables 4-5, 10-11, 13). A model that failed is still evaluated but marked.
+5. **Fill section 16** from `tables/ALL_METRICS.md` (`python tools/sync_ablation_doc.py`), never by hand.
+
+**Status on 2026-12-13, 16:00 IST:**
+* **TriEncoderCFMNet full, Bijie seed 0:** paper regime, at epoch ~107/150. Seeds 1-2 and the L4S run follow automatically (`queue_full_paper.sh`).
+* **Baselines:** retraining in the paper regime (`baselines/queue_baselines_retry.sh`).
+  * LinkNet has finished on both datasets. On Bijie it collapsed: it never predicts a landslide.
+  * DiGATe seed 0 is training on both datasets, and UNet Bijie seed 0 is training.
+  * The rest are queued; they restarted after the out-of-memory crashes.
+* **Remaining paper-regime ablations:** resume after these runs.
+
+## 16. The paper's result tables (empty templates)
+
+**Formatting rules for every table:**
+* **Values:** 3 decimals. Mean ± sd over training seeds where there are 3 seeds; a single-seed row is marked with a dagger (†).
+* **Highlighting:** best value per column in **bold**, second best underlined. ↑ means higher is better, ↓ lower is better.
+* **Best Epoch:** the mean best validation epoch over seeds, with the epoch budget in the caption.
+* **Every caption states:** pooled pixel metrics on the named test set, checkpoint and threshold chosen on validation only, threshold frozen.
+* **Abbreviations:** P = precision, R = recall, IoU = intersection over union, Sens = image sensitivity, Spec = image specificity, FAR = false-alarm rate = 1 - Spec, AUROC = image-level area under the ROC curve.
+
+### Table 1. Bijie City Landslide Dataset: held-out test set (278 images: 77 landslide, 201 non-landslide)
+
+| Model | Input | Params (M) | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ |
+|:--|:--|--:|--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | RGB | 7.76 | | | | | | |
+| LinkNet | RGB | 0.56 | | | | | | |
+| DeepLabV3 (ResNet-50) | RGB | 39.63 | | | | | | |
+| Transformer-UNet ‡ | RGB | 9.86 | | | | | | |
+| Dual-Stream UNet | RGB + DEM | 3.89 | | | | | | |
+| Dual-Stream Gated (DiGATe) | RGB + DEM | 34.72 (1.24 trainable) | | | | | | |
+| **TriEncoderCFMNet (ours)** | RGB + DEM + context | 5.94 | | | | | | |
+
+‡ One shared architecture behind the manuscript's TransUNet / ShapeFormer / RMAU-Net / DEP-UNet / EMR-HRNet / GMNet rows. Either each is replaced by its original implementation, or the six rows are merged into this one and disclosed.
+Caption: 150-epoch budget, 3 training seeds, threshold chosen on the 554 validation images.
+
+### Table 2. Landslide4Sense: held-out split test (379 patches: 223 landslide, 156 non-landslide)
+
+| Model | Input | Params (M) | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ |
+|:--|:--|--:|--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | B4-B3-B2, B11, B12, B8A | 7.76 | | | | | | |
+| LinkNet | RGB | 0.56 | | | | | | |
+| DeepLabV3 (ResNet-50) | NIR-G-B | 39.63 | | | | | | |
+| Transformer-UNet ‡ | RGB | 9.86 | | | | | | |
+| Dual-Stream UNet | RGB + NDVI/slope/DEM | 3.89 | | | | | | |
+| Dual-Stream Gated (DiGATe) | RGB + NDVI/slope/DEM | 34.72 (1.24) | | | | | | |
+| **TriEncoderCFMNet (ours)** | RGB + DEM + context (6 ch) | 5.94 | | | | | | |
+
+Caption: 200-epoch budget, training seed 0 (†) unless extended; threshold chosen on the 760 validation patches.
+
+### Table 3. Landslide4Sense: official test set (800 patches: 536 landslide, 264 non-landslide; never used for any choice)
+
+| Model | Input | Params (M) | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ |
+|:--|:--|--:|--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | B4-B3-B2, B11, B12, B8A | 7.76 | | | | | | |
+| LinkNet | RGB | 0.56 | | | | | | |
+| DeepLabV3 (ResNet-50) | NIR-G-B | 39.63 | | | | | | |
+| Transformer-UNet ‡ | RGB | 9.86 | | | | | | |
+| Dual-Stream UNet | RGB + NDVI/slope/DEM | 3.89 | | | | | | |
+| Dual-Stream Gated (DiGATe) | RGB + NDVI/slope/DEM | 34.72 (1.24) | | | | | | |
+| **TriEncoderCFMNet (ours)** | RGB + DEM + context (6 ch) | 5.94 | | | | | | |
+| *Reference: U-Net, Ghorbanzadeh et al. 2022* | 14 bands | - | - | - | *0.799* | *0.622* | *0.699* | - |
+| *Reference: ResU-Net, Ghorbanzadeh et al. 2022* | 14 bands | - | - | - | *0.761* | *0.677* | *0.717* | - |
+
+The two reference rows are published numbers from the Landslide4Sense paper (Table I; different training protocol). They are shown for context only, in italics, and never bolded.
+
+### Table 4. Zero-shot transfer to Sikkim, NE India (714 chips: 238 landslide, 476 non-landslide), all models trained on Bijie only
+
+| Model | Best Epoch (Bijie) | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | Transfer ratio (F1 Sikkim / F1 Bijie) ↑ |
+|:--|--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | | | | | | | |
+| LinkNet | | | | | | | |
+| DeepLabV3 (ResNet-50) | | | | | | | |
+| Transformer-UNet ‡ | | | | | | | |
+| Dual-Stream UNet | | | | | | | |
+| Dual-Stream Gated (DiGATe) | | | | | | | |
+| **TriEncoderCFMNet (ours)** | | | | | | | |
+
+Caption: threshold frozen from Bijie validation; no Sikkim image used for training, tuning or normalisation; 3 training seeds.
+
+### Table 5. Zero-shot Sikkim, visibility-QC subset (532 chips: 56 landslides with a visible scar + 476 non-landslide)
+
+| Model | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 on QC positives only (56) ↑ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | | | | | | |
+| LinkNet | | | | | | |
+| DeepLabV3 (ResNet-50) | | | | | | |
+| Transformer-UNet ‡ | | | | | | |
+| Dual-Stream UNet | | | | | | |
+| Dual-Stream Gated (DiGATe) | | | | | | |
+| **TriEncoderCFMNet (ours)** | | | | | | |
+
+### Table 6. Image-level landslide presence detection (an image is flagged if >= 20 pixels are predicted landslide)
+
+| Model | Bijie test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | L4S official: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | Sikkim (all): Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | | | | | | | | | | | | |
+| LinkNet | | | | | | | | | | | | |
+| DeepLabV3 (ResNet-50) | | | | | | | | | | | | |
+| Transformer-UNet ‡ | | | | | | | | | | | | |
+| Dual-Stream UNet | | | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) | | | | | | | | | | | | |
+| **TriEncoderCFMNet (ours)** | | | | | | | | | | | | |
+
+Image counts (landslide / non-landslide): Bijie test 77 / 201, L4S official 536 / 264, Sikkim 238 / 476. This table replaces the manuscript's presence table, which reported TriEncoderCFMNet on validation only.
+
+### Tables 7-11. Ablation study: one table per evaluation set, identical rows and columns
+
+The same template is used five times:
+* **Table 7:** Bijie test.
+* **Table 8:** L4S split test.
+* **Table 9:** L4S official test.
+* **Table 10:** Sikkim, all 714 chips (Bijie-trained variants).
+* **Table 11:** Sikkim QC subset.
+
+ΔF1 and ΔIoU are differences from the `full` row of the same table. A Δ is shown in bold only when it lies outside the full model's seed spread (± 2 sd) *and* its 95 % CI.
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | ΔF1 | ΔIoU |
+|:--|:--|:--|--:|--:|--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| — | **Full TriEncoderCFMNet** | nothing | 5.94 | 3 | | | | | | | — | — |
+| A. Streams | w/o RGB encoder | optical encoder | 4.56 | 3 | | | | | | | | |
+| | w/o DEM encoder | terrain encoder (+ slope) | 4.57 | 3 | | | | | | | | |
+| | w/o context encoder | third stream | 4.56 | 3 | | | | | | | | |
+| | RGB encoder only | DEM and context encoders | 3.14 | 1† | | | | | | | | |
+| | Context encoder only | RGB and DEM encoders | 3.14 | 1† | | | | | | | | |
+| | No topography | DEM and slope zeroed in every stream | 5.94 | 3 | | | | | | | | |
+| B. Fusion | Mean fusion | gated fusion → average | 5.81 | 3 | | | | | | | | |
+| | Concat fusion | gated fusion → concat + 1x1 conv | 5.91 | 3 | | | | | | | | |
+| | Channel-gate fusion | spatial gamma | 5.83 | 1† | | | | | | | | |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses | 4.16 | 3 | | | | | | | | |
+| | CFM loss off | FM and smoothness supervision | 5.94 | 1† | | | | | | | | |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.94 | 3 | | | | | | | | |
+| | No velocity smoothness | lambda_v = 0 | 5.94 | 1† | | | | | | | | |
+| | BCE + Dice | Tversky → BCE + Dice | 5.94 | 1† | | | | | | | | |
+| | Symmetric Tversky | alpha = beta = 0.5 | 5.94 | 1† | | | | | | | | |
+| E. Capacity | Width 24 | pyramid width 48 → 24 | 2.76 | 1† | | | | | | | | |
+| | Width 64 | pyramid width 48 → 64 | 9.20 | 1† | | | | | | | | |
+| | No slope channel | Sobel slope in DEM encoder | 5.93 | 1† | | | | | | | | |
+
+Captions:
+* Table 7: "Bijie test, 150-epoch budget".
+* Tables 8-9: "Landslide4Sense, 200-epoch budget; parameters +0.005 M for variants with the 6-channel context stream".
+* Tables 10-11: "Bijie-trained checkpoints, threshold frozen from Bijie validation".
+
+### Table 12. Ablation study: image-level detection
+
+| Variant | Bijie test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | L4S official: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | Sikkim (all): Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** | | | | | | | | | | | | |
+| w/o RGB encoder | | | | | | | | | | | | |
+| w/o DEM encoder | | | | | | | | | | | | |
+| w/o context encoder | | | | | | | | | | | | |
+| RGB encoder only † | | | | | | | | | | | | |
+| Context encoder only † | | | | | | | | | | | | |
+| No topography | | | | | | | | | | | | |
+| Mean fusion | | | | | | | | | | | | |
+| Concat fusion | | | | | | | | | | | | |
+| Channel-gate fusion † | | | | | | | | | | | | |
+| No CFM branch | | | | | | | | | | | | |
+| CFM loss off † | | | | | | | | | | | | |
+| No geomorphological term | | | | | | | | | | | | |
+| No velocity smoothness † | | | | | | | | | | | | |
+| BCE + Dice † | | | | | | | | | | | | |
+| Symmetric Tversky † | | | | | | | | | | | | |
+| Width 24 † | | | | | | | | | | | | |
+| Width 64 † | | | | | | | | | | | | |
+| No slope channel † | | | | | | | | | | | | |
+
+### Table 13. Sikkim robustness: DEM removed at test time, and threshold calibration
+
+| Model / variant | F1, DEM on ↑ | F1, DEM off ↑ | ΔF1 (off − on) | Precision, DEM off ↑ | Recall, DEM off ↑ | IoU, DEM off ↑ | AUROC, DEM off ↑ | F1, frozen threshold | F1, oracle threshold (upper bound) | Calibration gap |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| Dual-Stream UNet | | | | | | | | | | |
+| Dual-Stream Gated (DiGATe) | | | | | | | | | | |
+| **Full TriEncoderCFMNet** | | | | | | | | | | |
+| w/o DEM encoder | | | | | | | | | | |
+| w/o context encoder | | | | | | | | | | |
+| No topography | | | | | | | | | | |
+| Mean fusion | | | | | | | | | | |
+| No geomorphological term | | | | | | | | | | |
+
+Single-stream baselines (UNet, LinkNet, DeepLabV3, Transformer-UNet) have no DEM input, so for them only the last three columns apply. They appear in the supplementary version of this table.
+
+### Table S1 (supplementary). Verification: retrained models versus the manuscript, manuscript metric, best-epoch validation
+
+| Model | Dataset | Manuscript: Best Epoch | Accuracy | Precision | Recall | F1 | IoU | Retrained: Best Epoch | Accuracy | Precision | Recall | F1 | IoU | ΔF1 | Verdict |
+|:--|:--|--:|:--:|:--:|:--:|:--:|:--:|--:|:--:|:--:|:--:|:--:|:--:|:--:|:--|
+| UNet | Bijie | 79 | 0.987 | 0.891 | 0.933 | 0.873 | 0.842 | | | | | | | | |
+| DeepLabV3+ | Bijie | 92 | 0.989 | 0.929 | 0.966 | 0.927 | 0.899 | | | | | | | | |
+| TransUNet (… five more rows) ‡ | Bijie | 89 | 0.983 | 0.889 | 0.908 | 0.845 | 0.815 | | | | | | | | |
+| Dual-Stream UNet | Bijie | 58 | 0.986 | 0.902 | 0.928 | 0.875 | 0.843 | | | | | | | | |
+| Dual-Stream Gated | Bijie | 99 | 0.988 | 0.928 | 0.929 | 0.897 | 0.869 | | | | | | | | |
+| TriEncoderCFMNet | Bijie | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | | | | | | | | |
+| UNet | L4S | 93 | 0.984 | 0.795 | 0.719 | 0.680 | 0.611 | | | | | | | | |
+| LinkNet | L4S | 99 | 0.973 | 0.487 | 0.735 | 0.431 | 0.359 | | | | | | | | |
+| DeepLabV3+ | L4S | 85 | 0.984 | 0.789 | 0.749 | 0.710 | 0.636 | | | | | | | | |
+| TransUNet (… five more rows) ‡ | L4S | 92 | 0.976 | 0.714 | 0.750 | 0.619 | 0.551 | | | | | | | | |
+| Dual-Stream UNet | L4S | 95 | 0.986 | 0.713 | 0.779 | 0.656 | 0.581 | | | | | | | | |
+| Dual-Stream Gated | L4S | 23 | 0.987 | 0.829 | 0.730 | 0.710 | 0.634 | | | | | | | | |
+| TriEncoderCFMNet | L4S | 111 | 0.986 | 0.810 | 0.743 | 0.705 | 0.632 | | | | | | | | |
+
+The manuscript columns are already filled: they are the published numbers from `paper_submission_bundle/*_best_validation_summary.csv`. All six stand-in rows are in section 14.2. Verdict: reproduced (|ΔF1| ≤ 0.03), close (≤ 0.06), or not reproduced.
+
+### Table S2 (supplementary). TriEncoderCFMNet inference modes
+
+| Evaluation set | Mode | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | Sens ↑ | Spec ↑ | AUROC ↑ |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| Bijie test | aux head (deterministic) | | | | | | | | |
+| | flow K = 6, released read-out | | | | | | | | |
+| | flow K = 6, inverse read-out | | | | | | | | |
+| L4S official test | aux head | | | | | | | | |
+| | flow, released | | | | | | | | |
+| | flow, inverse | | | | | | | | |
+| Sikkim (all) | aux head | | | | | | | | |
+| | flow, released | | | | | | | | |
+| | flow, inverse | | | | | | | | |
+
+## 17. What every metric in every row must show (no numbers; directions and size classes only)
+
+### 17.1 Size classes used below
+
+Every comparison is against the **full model of the same table** (same dataset, same regime). It is judged with two yardsticks of the full model: its seed spread (sd over 3 seeds) and its 95 % bootstrap CI.
+
+| Class | Meaning |
+|:--|:--|
+| **large drop / large gain** | the difference exceeds 2 sd of the full model's seeds **and** the two 95 % CIs do not overlap |
+| **small drop / small gain** | the difference exceeds 2 sd of seeds, but the CIs overlap |
+| **no change** | the difference is within 2 sd of seeds |
+| **↓ / ↑ / =** | direction only |
+
+### 17.2 What each metric measures in this paper, and what success looks like
+
+| Metric | What it measures here | What a successful result looks like | What a failure tells you |
+|:--|:--|:--|:--|
+| **Best Epoch** | when validation F1 peaked within the budget | peaks well inside the budget, with a flat curve afterwards. Similar across seeds. | peaking at epoch 1 = collapse (LinkNet on Bijie). Peaking in the last epochs = still improving, so the budget is too short |
+| **Accuracy** | share of all pixels labelled correctly | clearly above the predict-nothing floor (Bijie test 0.972, Sikkim 0.944; section M). Accuracy differences between models are tiny and **must not be used to rank them** | accuracy at the floor = nothing detected |
+| **Precision** | how many predicted landslide pixels are real | ours highest or tied highest: the Tversky alpha 0.6 > beta 0.4 makes the model precision-oriented. A rise in precision should not cost more recall than it gains | high precision with collapsing recall = an over-cautious threshold |
+| **Recall** | how many real landslide pixels are found | balanced with precision (neither more than clearly above the other). Baselines, trained with beta 0.7, are expected to have higher recall than ours | low recall on Sikkim = the model does not recognise the new region's scars |
+| **F1** | balance of precision and recall; the **headline** | ours > every baseline with non-overlapping CIs, in-domain; on Sikkim, ours keeps the largest share of its in-domain F1 | ours inside a baseline's CI = "comparable", not "better" |
+| **IoU** | area overlap; always F1 / (2 − F1) | moves with F1. Reported because the landslide literature uses it | an IoU ranking different from F1 = a computation error |
+| **Sensitivity** | share of landslide images raised as alarms | close to the manuscript's validation value: Bijie 0.955, L4S 0.905. The model rarely misses a landslide scene | far below on test = the validation number was optimistic |
+| **Specificity / FAR** | share of clean images left quiet / false-alarm rate | high, close to the manuscript's 0.878 (Bijie) and 0.875 (L4S) | low specificity on Sikkim = alarms on every hillside, so the model is useless operationally |
+| **AUROC** | threshold-free separation of landslide from clean images | well above 0.5. Ours ≥ baselines. Sikkim AUROC well above chance even when pixel F1 is low | AUROC near 0.5 = no detection skill |
+| **Transfer ratio** | Sikkim F1 / Bijie test F1 | ours highest among all models. The geology-aware design (DEM stream, geomorphological prior) is supposed to carry across regions | ours not higher = the "geology-aware" claim does not survive transfer |
+| **ΔF1 / ΔIoU (ablations)** | effect of removing one component | negative and in the predicted size class for components the paper claims as contributions | no change = the component is a design choice, not a contribution |
+
+### 17.3 Ours versus baselines (Tables 1-6), row by row
+
+| Row | Bijie test (Table 1) | L4S split / official (Tables 2-3) | Sikkim (Tables 4-5) | Image level (Table 6) |
+|:--|:--|:--|:--|:--|
+| UNet | a strong RGB reference. Below ours in F1. Recall ≥ ours (beta 0.7) | uses 6 spectral bands, so it can be close to ours. Ours must beat it beyond the CI to claim the topography streams add value | RGB only, so it is expected to lose much of its Bijie F1. Lower transfer ratio than ours | sensitivity similar; specificity below ours |
+| LinkNet | weakest. Its collapse under the paper protocol is reported as is | weakest (manuscript and L4S paper agree) | weakest | weakest |
+| DeepLabV3 (R50) | the manuscript's best Bijie baseline. **The comparison that decides the Bijie claim.** Ours must exceed it beyond the CI, or the claim becomes "comparable" | strong. Same rule | large backbone without pretraining: overfitting to Bijie appearance is expected, so a low transfer ratio | high AUROC in-domain; drops on Sikkim |
+| Transformer-UNet ‡ | below UNet or similar (UNet + attention) | similar to UNet | similar to UNet | similar to UNet |
+| Dual-Stream UNet | has DEM. Ours should beat it, which shows that the third stream and gated fusion add something beyond "RGB + DEM" | close to ours on L4S (it gets NDVI/slope/DEM too) | uses DEM, so it should transfer better than the RGB-only baselines | - |
+| DiGATe | the strongest baseline on L4S in the manuscript. Frozen ImageNet encoders | **the comparison that decides the L4S claim** | pretrained features may transfer *better* than our from-scratch encoders. If DiGATe transfers better, the paper must say so | - |
+| **Ours** | highest F1/IoU with non-overlapping CIs; highest precision; recall within reach of baselines | ≥ every baseline on the official test, and ≥ the L4S-paper U-Net/ResU-Net reference rows (context only) | highest F1 **and** highest transfer ratio. On the QC subset the gap to the all-chips score shows how much of the drop is label noise | sensitivity and specificity both high, close to the manuscript's validation values; highest AUROC |
+
+### 17.4 Ablation rows (Tables 7-12): what each metric must do if the paper's claim is true
+
+Columns: the expected change relative to `full`. In-domain means Bijie and L4S tables, unless one is singled out.
+
+| Variant | What it tests (logic of the model) | F1 / IoU | Precision | Recall | Accuracy | Image level (Sens / Spec / AUROC) | Sikkim (Tables 10-11, 13) | Claim if as expected / if not |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| **Full** | reference | highest or tied highest in every table | highest of the 3-stream variants | balanced | above floor | highest AUROC | highest transfer ratio | - |
+| w/o RGB encoder | the optical stream is claimed to carry texture and colour of fresh scars. The context stream still contains RGB, so the information is not gone, only the dedicated encoder | **small drop** (the information survives in context) | ↓ (bare soil, roads and riverbeds look like scars without optical texture) | = | = | Spec ↓ | small drop; on Sikkim, where optical appearance shifts most (sensor and date), the drop can be smaller than in-domain | as expected → "dedicated optical encoder adds texture". No change → "optical information is sufficient through the context stream" |
+| w/o DEM encoder | the terrain stream is claimed to locate landslides on steep, failure-prone slopes | **small to large drop**, larger on L4S (10 m imagery: optical alone is weaker) than on Bijie (0.8 m) | ↓ (false alarms on flat bare land) | ↓ (misses on vegetated slopes) | = | Spec ↓ | large drop expected if terrain is the transferable cue, since terrain physics does not change across regions. A smaller drop is expected if the Copernicus DEM differs too much from Bijie's | as expected → "terrain stream is a contribution". No change → topography enters only through the context stream |
+| w/o context encoder | on L4S the context stream carries NDVI, slope and DEM; on Bijie it is RGB ‖ DEM (redundant) | L4S: **large drop**; Bijie: no change | L4S ↓ | L4S ↓ (NDVI loss = vegetation removal, the main scar signal at 10 m) | = | L4S Sens ↓ | small drop (Bijie-trained context = RGB ‖ DEM, so largely redundant) | the third stream matters only where it adds new information (L4S). The paper must say that on Bijie it is redundant |
+| RGB encoder only | lower bound: no terrain, no context | **largest drop of the stream group** on both datasets | ↓↓ (cannot tell scars from bare soil) | ↓ | = or ↓ | Spec ↓↓, AUROC ↓ | **largest drop**; lowest transfer ratio | supports the multimodal claim. If not → the multimodal design is not needed |
+| Context encoder only | can the stacked channels alone do the job? | Bijie: large drop; L4S: small drop or no change | ↓ | = | = | ≈ full on L4S | drop | if close to full on L4S → separate encoders matter only on Bijie |
+| No topography | information test: DEM and slope zeroed everywhere, architecture unchanged, so only information is removed | **drop larger than w/o DEM encoder** (slope also gone from context) | ↓ (flat-terrain false alarms) | ↓ | = | Spec ↓ | **large drop**. Its DEM-off score must equal its DEM-on score (sanity check: nothing left to remove) | as expected → "topography is informative", the core geology-aware claim. No change → the claim fails |
+| Mean fusion | gated fusion is claimed to weight streams per scene and per pixel | **large drop** on Bijie; smaller on L4S | ↓ (cannot down-weight a noisy stream) | = or ↓ | = | AUROC ↓ | **large drop**: per-scene weighting should matter most when one stream (e.g. the DEM) shifts | as expected → fusion is a contribution |
+| Concat fusion | gating versus an unconstrained learned mix | **drop** (smaller than mean fusion) | ↓ | = | = | slight ↓ | drop | as expected → gating beats a linear mix |
+| Channel-gate fusion | is the per-pixel spatial gamma needed beyond per-stream weights? | small drop or no change | = | ↓ at landslide edges | = | = | small drop | no change → spatial gamma is a design detail, not a contribution |
+| No CFM branch | the flow-matching branch is claimed to refine masks | **drop** if the CFM claim holds | = | ↓ (refinement recovers thin and partial scars) | = | = | drop | as expected → CFM is a contribution. No change or a gain (seen in the pilot) → **CFM must be removed from the claims** |
+| CFM loss off | is it the FM supervision or just the extra parameters? | ≈ No CFM branch, and below full | = | ↓ | = | = | ≈ No CFM branch | if ≈ full → the extra parameters, not FM, explain any gain |
+| No geomorphological term | the prior penalises mask edges on flat terrain | small drop | **↓** (more flat-terrain false alarms): the clearest signature | = or ↑ | = | Spec ↓ | **drop larger than in-domain**: a physical prior should help most where appearance changes | precision drop + Sikkim drop → the prior works. No change → present it as a regulariser, not a contribution |
+| No velocity smoothness | small regulariser on the flow field | no change (aux mode) | = | = | = | = | no change | expected neutral. Matters only for the flow modes (Table S2) |
+| BCE + Dice | asymmetric Tversky versus a standard loss | no change or small drop | **↓** (BCE+Dice does not favour precision) | ↑ | = | Spec ↓ | no change | precision drop → the asymmetric loss does what it claims. Equal F1 → it is a design preference |
+| Symmetric Tversky | the 0.6 / 0.4 FP weighting specifically | no change | ↓ | ↑ | = | = | no change | same reading as BCE + Dice |
+| Width 24 | is the model capacity-limited? | small drop | = | ↓ | = | = | small drop | small drop → width 48 is a sensible size |
+| Width 64 | does more capacity help? | no change (saturation) | = | = | = | = | no change or drop (overfits Bijie appearance) | no change → the model is not capacity-limited, which supports the "lightweight" claim |
+| No slope channel | the explicit Sobel slope inside the DEM encoder | small drop or no change | = | ↓ on steep scarps | = | = | small drop | no change → the network learns slope from the DEM itself |
+
+### 17.5 Sikkim-specific readings (Tables 4, 5, 10, 11, 13)
+
+| Quantity | What it measures | Successful result | What a failure means |
+|:--|:--|:--|:--|
+| F1, all chips | zero-shot segmentation in a new region, sensor and DEM | ours keeps at least half its Bijie F1 and is the highest of all models | below half → the claim must change to "zero-shot transfer with substantial degradation" |
+| F1, QC subset vs all chips | how much of the drop comes from invisible or offset 2011 labels | QC subset ≥ all chips for every model; the gap is similar across models (it is a data property) | a gap that differs by model = something model-specific is happening |
+| F1, QC positives only | outline quality where the scar is visible | clearly higher than the all-chips F1 | low → the model detects but cannot delineate in the new region |
+| Image AUROC | detection without a threshold | well above chance for ours, and ≥ baselines | near chance → no transferable skill |
+| Specificity | false alarms on clean Sikkim terrain | high; the 476 negatives are random hillsides | low → the model flags all steep terrain, so it has learned "slope" rather than "landslide" |
+| DEM off − DEM on (Table 13) | reliance on a DEM whose source differs between regions | a drop for models that use the DEM (they do use it), but not a collapse to zero | collapse → the model depends on Bijie-specific DEM statistics, and transfer requires matched DEMs |
+| Oracle − frozen F1 (calibration gap) | whether the threshold, not recognition, is the problem | small gap | large gap → recalibration is needed per region, and the paper must say so |
+| Ranking of ablations on Sikkim versus in-domain | whether the ablation conclusions are stable | same ordering of the groups (streams, fusion, topography) as in Tables 7-9 | a different ordering → the conclusions are region-specific |
