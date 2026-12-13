@@ -4,11 +4,13 @@
 > Part I (sections 0-7) explains *what* each ablation is, *why* it is in the schema, and *what result a convincing paper needs* (design intent).
 > Part II (sections M, 8-14) explains *what was run*, with which settings and seeds, *what was expected versus what was observed*, the full result tables, the Sikkim test set, and the retrained baselines.
 > Part III (sections 15-17) gives the architecture and configuration of every model and run, the paper's result tables as empty templates, and what every metric in every row must show.
+> Part IV (section 18) gives **one complete set of empty ablation tables per dataset and per training regime** (Bijie paper / pilot, Landslide4Sense paper / pilot), baseline tables per dataset and regime, the dataset-specific expectations for every row, and the gaps in the run plan that this analysis found.
 > The dated decisions are in `research_logs.md` (entries P3-ablation/*, P4-crossregion/*); tables are regenerated from the result files by the scripts named in each section.
 >
 > Contents: 0 Principles · 1 Stream ablations · 2 Fusion ablations · 3 Flow-matching ablations · 4 Loss ablations · 5 Capacity · 6 Non-training experiments · 7 What the schema must say ·
 > 8 Run status · 9 Configurations, seeds, hyperparameters (9.5: is the paper regime exactly the manuscript?) · 10 Expected vs observed · 11 Full ablation tables · 12 Sikkim in depth · 13 Retrained baselines: verification, in-domain and Sikkim tables · **M Metrics (definitions; read first)** · **14 Every run, every metric (all tables, with the values a good paper needs)** ·
-> **15 Architecture and configuration of every model and run (ours, each ablation, each baseline, Sikkim zero-shot)** · **16 Paper result tables (empty templates)** · **17 What every metric in every row must show**
+> **15 Architecture and configuration of every model and run (ours, each ablation, each baseline, Sikkim zero-shot)** · **16 Paper result tables (empty templates)** · **17 What every metric in every row must show** ·
+> **18 Per-dataset, per-regime ablation sets (B-P, B-R, L-P, L-R; baselines BL-*; optional Bijie → L4S)**
 
 **Status of this document.** It states the *purpose* of every run and the outcome a reviewer-proof paper would need, written as design intent. It contains no results.
 It was written after the first runs existed, so it is not a pre-registration; the dated record of what was actually decided and when is `research_logs.md`.
@@ -425,7 +427,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | 0.830-0.855 (6 rows) | running | | 0.798-0.825 | | | | |
 | Dual-Stream UNet | 0 | 0.875 | running | | 0.843 | | | | |
 | Dual-Stream Gated (DiGATe) | 0 | 0.897 | running | | 0.869 | | | | |
-| **TriEncoderCFMNet full, retrained (paper regime)** | 0 | 0.817 | running | | 0.789 | | | | |
+| **TriEncoderCFMNet full, retrained (paper regime; metric at thr 0.6 as train.py)** | 1 | 0.817 (Table 2 prints 0.739 for L4S) | 0.788 | -0.029 | 0.789 | 0.756 | 0.832 / 0.893 | 145 | reproduced (|diff| <= 0.03) |
 
 ### 13.1 Verification on Landslide4Sense: manuscript metric (best-epoch validation, per-image mean, threshold 0.5)
 
@@ -450,7 +452,7 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 | Dual-Stream UNet | 0 | running | | | | |
 | Dual-Stream Gated (DiGATe) | 0 | running | | | | |
 | **TriEncoderCFMNet full (pilot regime)** | 3 | 0.972±0.001 | 0.499±0.010 | 0.535±0.007 | **0.516±0.008** | 0.348±0.008 |
-| **TriEncoderCFMNet full (paper regime, retrained)** | 0 | running | | | | |
+| **TriEncoderCFMNet full (paper regime, retrained)** | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 |
 | TriEncoderCFMNet `no_ctx` (paper regime) | 1 | 0.980 | 0.641 | 0.617 | **0.629** | 0.459 |
 | TriEncoderCFMNet `fm_loss_off` (paper regime) | 1 | 0.980 | 0.656 | 0.616 | **0.636** | 0.466 |
 | TriEncoderCFMNet `aux_only` (paper regime) | 1 | 0.977 | 0.590 | 0.580 | **0.585** | 0.414 |
@@ -555,7 +557,7 @@ Same metric as the manuscript tables (per-image ratios with eps 1e-6, averaged p
 | GMNet | 75 | 0.983 | 0.900 | 0.909 | 0.855 | 0.825 | 0 | pending | | | | | | | |
 | Dual-Stream UNet | 58 | 0.986 | 0.902 | 0.928 | 0.875 | 0.843 | 0 | pending | | | | | | | |
 | Dual-Stream Gated | 99 | 0.988 | 0.928 | 0.929 | 0.897 | 0.869 | 0 | pending | | | | | | | |
-| TriEncoderCFMNet | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | 0 | pending | | | | | | | |
+| TriEncoderCFMNet | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | 1 | 145 | 0.981 | 0.832 | 0.893 | **0.788** | 0.756 | -0.029 | reproduced |
 | LinkNet | not in manuscript table | - | - | - | - | - | 1 | 1 | 0.974 | 1.000 | 0.733 | **0.733** | 0.733 | - | nothing to verify against |
 
 #### 14.2 b. Verification on Landslide4Sense: manuscript metric, best-epoch validation
@@ -595,7 +597,7 @@ Checkpoint and threshold chosen on the 554 validation images only; the test imag
 | Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
 | Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
 | Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| **TriEncoderCFMNet full (ours)** | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 | [0.534, 0.677] | 0.534 | 0.831 | 0.836 | 0.897 | 0.075 | 145/150 |
 | w/o RGB stream `no_rgb` | 1 | 0.979 | 0.629 | 0.561 | **0.593** | 0.421 | [0.517, 0.660] | 0.526 | 0.909 | 0.791 | 0.928 | 0.010 | 96/150 |
 | w/o DEM stream `no_dem` | 1 | 0.979 | 0.618 | 0.607 | **0.612** | 0.441 | [0.539, 0.672] | 0.559 | 0.870 | 0.851 | 0.917 | 0.125 | 93/150 |
 | w/o context stream `no_ctx` | 1 | 0.980 | 0.641 | 0.617 | **0.629** | 0.459 | [0.558, 0.687] | 0.565 | 0.883 | 0.806 | 0.921 | 0.200 | 138/150 |
@@ -665,7 +667,7 @@ Same protocol as 14.3. The split test comes from the same 3,799 labelled patches
 | no CFM branch (aux head only) `aux_only` | 1 | 0.984 | 0.670 | 0.748 | **0.707** | 0.546 | [0.672, 0.738] | 0.558 | 0.901 | 0.737 | 0.909 | 0.100 | 166/200 |
 | CFM loss off `fm_loss_off` | 1 | 0.984 | 0.668 | 0.734 | **0.699** | 0.538 | [0.664, 0.731] | 0.563 | 0.924 | 0.718 | 0.890 | 0.125 | 81/200 |
 | no geomorph loss `no_geo` | 1 | 0.984 | 0.681 | 0.735 | **0.707** | 0.547 | [0.673, 0.737] | 0.551 | 0.888 | 0.763 | 0.898 | 0.150 | 125/200 |
-| no velocity smoothness `no_vsmooth` | 0 | pending (queued) | | | | | | | | | | | |
+| no velocity smoothness `no_vsmooth` | 1 | 0.984 | 0.679 | 0.731 | **0.704** | 0.543 | [0.668, 0.734] | 0.552 | 0.892 | 0.788 | 0.890 | 0.275 | 100/200 |
 | BCE+Dice loss `bce_dice` | 0 | pending (queued) | | | | | | | | | | | |
 | Tversky 0.5/0.5 `tversky_sym` | 0 | pending (queued) | | | | | | | | | | | |
 | width 24 `width24` | 0 | pending (queued) | | | | | | | | | | | |
@@ -722,7 +724,7 @@ The strongest in-domain test in this revision: the official competition test set
 | no CFM branch (aux head only) `aux_only` | 1 | 0.986 | 0.625 | 0.638 | **0.631** | 0.461 | [0.585, 0.671] | 0.456 | 0.823 | 0.803 | 0.847 | 0.100 | 166/200 |
 | CFM loss off `fm_loss_off` | 1 | 0.984 | 0.570 | 0.675 | **0.618** | 0.447 | [0.570, 0.658] | 0.470 | 0.853 | 0.769 | 0.874 | 0.125 | 81/200 |
 | no geomorph loss `no_geo` | 1 | 0.985 | 0.599 | 0.614 | **0.606** | 0.435 | [0.554, 0.651] | 0.422 | 0.778 | 0.792 | 0.855 | 0.150 | 125/200 |
-| no velocity smoothness `no_vsmooth` | 0 | pending (queued) | | | | | | | | | | | |
+| no velocity smoothness `no_vsmooth` | 1 | 0.985 | 0.602 | 0.639 | **0.620** | 0.449 | [0.570, 0.659] | 0.450 | 0.810 | 0.811 | 0.862 | 0.275 | 100/200 |
 | BCE+Dice loss `bce_dice` | 0 | pending (queued) | | | | | | | | | | | |
 | Tversky 0.5/0.5 `tversky_sym` | 0 | pending (queued) | | | | | | | | | | | |
 | width 24 `width24` | 0 | pending (queued) | | | | | | | | | | | |
@@ -913,9 +915,9 @@ Tests whether transfer depends on the DEM source (Copernicus 30 m on Sikkim vs p
 
 | Model / mode | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
-| full, paper regime, Bijie test, `aux` | 0 | pending | | | | | | | | | | | |
-| full, paper regime, Bijie test, `released` | 0 | pending | | | | | | | | | | | |
-| full, paper regime, Bijie test, `inverse` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, Bijie test, `aux` | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 | [0.534, 0.677] | 0.534 | 0.831 | 0.836 | 0.897 | 0.075 | 145/150 |
+| full, paper regime, Bijie test, `released` | 1 | 0.976 | 0.579 | 0.499 | **0.536** | 0.366 | [0.460, 0.602] | 0.477 | 0.894 | 0.659 | 0.883 | 0.925 | 145/150 |
+| full, paper regime, Bijie test, `inverse` | 1 | 0.979 | 0.643 | 0.582 | **0.611** | 0.440 | [0.538, 0.677] | 0.539 | 0.849 | 0.807 | 0.900 | 0.020 | 145/150 |
 | full, paper regime, L4S official test, `aux` | 0 | pending | | | | | | | | | | | |
 | full, paper regime, L4S official test, `released` | 0 | pending | | | | | | | | | | | |
 | full, paper regime, L4S official test, `inverse` | 0 | pending | | | | | | | | | | | |
@@ -1162,6 +1164,8 @@ Image counts (landslide / non-landslide): Bijie test 77 / 201, L4S official 536 
 
 ### Tables 7-11. Ablation study: one table per evaluation set, identical rows and columns
 
+These are the condensed tables for the main text. The complete per-dataset, per-regime sets, with the dataset-specific rows and expectations, are in section 18.
+
 The same template is used five times:
 * **Table 7:** Bijie test.
 * **Table 8:** L4S split test.
@@ -1350,3 +1354,868 @@ Columns: the expected change relative to `full`. In-domain means Bijie and L4S t
 | DEM off − DEM on (Table 13) | reliance on a DEM whose source differs between regions | a drop for models that use the DEM (they do use it), but not a collapse to zero | collapse → the model depends on Bijie-specific DEM statistics, and transfer requires matched DEMs |
 | Oracle − frozen F1 (calibration gap) | whether the threshold, not recognition, is the problem | small gap | large gap → recalibration is needed per region, and the paper must say so |
 | Ranking of ablations on Sikkim versus in-domain | whether the ablation conclusions are stable | same ordering of the groups (streams, fusion, topography) as in Tables 7-9 | a different ordering → the conclusions are region-specific |
+
+# Part IV: one complete set of ablation tables per dataset and per training regime (added 2026-12-13)
+
+Section 16 gave a single ablation template reused for five evaluation sets. That is not enough: the model is trained
+**separately** on Bijie and on Landslide4Sense, in **two** regimes (paper and pilot), and the same ablation removes
+**different information** on the two datasets. Each dataset × regime therefore gets its own complete, empty set of
+tables below, with its own `full` reference row, its own seeds and its own expectations. Nothing is ever compared
+across sets except through the "same conclusion?" check in section 18.6.
+
+| Set | Trained on | Regime | Evaluation sets | Tables |
+|:--|:--|:--|:--|:--|
+| B-P | Bijie | paper (main) | Bijie val, Bijie test, Sikkim all / QC / positives, Sikkim DEM-off | 18.2: B-P.1 - B-P.8 |
+| B-R | Bijie | pilot (supplementary) | same as B-P | 18.3: B-R.1 - B-R.8 |
+| L-P | Landslide4Sense | paper (main) | L4S val, L4S split test, L4S official test | 18.4: L-P.1 - L-P.6 |
+| L-R | Landslide4Sense | pilot (supplementary) | same as L-P | 18.5: L-R.1 - L-R.6 |
+| BL-B-P / BL-B-R | Bijie | baselines, paper / repo regime | Bijie val (verification), Bijie test, Sikkim | 18.7 |
+| BL-L-P / BL-L-R | Landslide4Sense | baselines, paper / repo regime | L4S val (verification), split test, official test | 18.7 |
+| X | Bijie → L4S | paper | L4S official test (optional) | 18.8 |
+
+## 18. Per-dataset, per-regime ablation sets
+
+### 18.1 What the analysis changed: dataset- and model-specific points the tables must carry
+
+1. **The same ablation removes different information on the two datasets.**
+   * Bijie's context stream is RGB ‖ DEM, a copy of the other two inputs.
+   * L4S's context stream carries R, G, B, NDVI, slope (B13) and DEM (B14); NDVI exists **only** there.
+   * Hence `no_ctx` is an architecture test on Bijie (no information lost) and an information test on L4S (NDVI and B13 lost).
+   * `no_dem` removes the only explicit slope on Bijie, but on L4S DEM and slope still reach the model through B13 and B14.
+   * `no_dem_slope` really removes the slope on Bijie and removes nothing on L4S.
+   * Every set therefore has its own "information still available" column in its expectation table (B-P.8, L-P.6).
+2. **Seeds are not yet balanced, and the Δ columns need them.**
+   * On L4S the core variants are queued for 3 seeds in the paper regime (`jobs_paper.txt`), but `full` has only seed 0 (`queue_full_paper.sh`).
+   * Without `full` seeds 1-2 on L4S there is no seed spread for the size classes of set L-P. **Full L4S seeds 1 and 2 must be added**; they are marked "1 → 3 required" in the tables.
+   * Paper-regime Sikkim covers seed 0 of 12 variants. `full` is queued; seeds 1-2 of the core variants and the six extra variants need a further `crossregion/eval_crossregion.py --tag paper` run after training.
+   * Pilot coverage, shown as it is:
+     * L4S `full`, `no_rgb`, `no_dem` and `no_ctx` have 2 seeds.
+     * `fusion_mean` and `fusion_concat` have seed 1 unfinished.
+     * Bijie `no_vsmooth` was never run in the pilot.
+3. **Only Bijie-trained models can be tested on Sikkim.**
+   * An L4S-trained model needs NDVI (Sentinel-2 NIR) and the L4S slope band. Sikkim has RGB imagery and a Copernicus DEM only, at about 1 m instead of 10 m.
+   * Feeding zeros or a fake NDVI would test the substitution, not the model. The L4S sets therefore have no Sikkim tables, and this is stated rather than left as a gap.
+   * Only `rgb_only` and `no_ctx` are NDVI-free on L4S. A 10× resolution jump makes even them uninformative, and `full` could not be compared with them.
+4. **L4S needs one extra row: `info_no_ndvi` (proposed, not yet trained).**
+   * On L4S a drop in `no_ctx` mixes two causes, the loss of NDVI and the loss of B13.
+   * `info_no_topo` zeroes slope and DEM but keeps NDVI.
+   * Only an NDVI knock-out (zero channel 3 of the context stack, architecture unchanged) separates vegetation from terrain. That separation is exactly what a "geology-aware" claim must show on L4S.
+   * It is a three-line change (`zero_info=("ndvi",)` → `ctx[:, 3] = 0`) and 3 training runs. It is not started without your approval, because the GPU is shared.
+   * It has no Bijie counterpart, since Bijie has no NIR band.
+5. **Inputs differ between ours and the L4S baselines.**
+   * UNet sees SWIR (B11, B12) and B8A, and DeepLabV3 sees NIR, while our model sees NDVI but no SWIR.
+   * The baseline tables carry an Input column so that a reader can see that the L4S comparison is not input-matched.
+6. **The flow-matching group needs its own inference-mode table per set** (B-P.4, L-P.5).
+   * In `aux` mode the velocity branch acts only through training, so `no_vsmooth` and `fm_loss_off` should equal `full`.
+   * Their effect, if any, is visible only in the `released` / `inverse` flow modes.
+7. **The image-level rule means a different ground area on each dataset.**
+   * ≥ 20 predicted pixels is about 500 m² on L4S (5 m effective pixels after the 128 → 256 upsampling) and about 20 m² on Sikkim (about 1.06 m pixels).
+   * Image-level numbers are therefore compared only within a dataset, never across.
+8. **Sikkim's DEM is different in kind, not just in source.**
+   * Copernicus GLO-30 resampled to about 1 m means one DEM cell covers about 28 × 28 pixels. The internal Sobel slope and the geomorphological term see piecewise-flat terrain inside each cell.
+   * Rows that depend on fine-scale slope (`no_dem_slope`, `no_geo`) may therefore behave differently on Sikkim than in-domain, including a *gain* for `no_dem_slope`.
+   * B-P.8 states this per row.
+9. **The pilot is a separate regime with early stopping** (patience 10, 40 epochs).
+   * Its Best Epoch column is not comparable with the paper regime's.
+   * Its sets exist only to show whether the ablation conclusions survive a change of training budget.
+
+### 18.2 Bijie, paper regime: complete ablation set (B-P)
+
+Training: paper regime (manuscript settings: AdamW 3e-4, batch 8, FP32, ReduceLROnPlateau, clip 1.0; Bijie 150 / L4S 200 epochs, no early stop). Evaluation: pooled pixel metrics, checkpoint and threshold chosen on the 554 validation images, threshold frozen, `aux` inference unless the table says otherwise. Every Δ is against the `full` row **of this table** (same dataset, same regime); it is never compared across regimes or datasets. Size class (section 17.1): large / small / no change.
+
+#### Table B-P.1 Training and model selection on validation (554 validation images)
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Epochs run | Threshold | Val Accuracy ↑ | Val Precision ↑ | Val Recall ↑ | Val F1 ↑ | Val IoU ↑ | Val F1, manuscript metric (thr 0.6) | Train time (h) |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.563 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.566 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.141 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.813 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.910 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.825 | 1† |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.157 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.756 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.199 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.934 | 1† |  |  |  |  |  |  |  |  |  |  |
+
+#### Table B-P.2 Bijie held-out test (278 images: 77 landslide, 201 non-landslide): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.937 | 3 |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.563 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.566 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.141 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.813 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.910 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.825 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.157 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.756 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.199 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.934 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table B-P.3 Image-level landslide presence detection (≥ 20 predicted pixels = flagged)
+
+| Group | Variant | Seeds | Bijie test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | ΔSens | ΔSpec | ΔAUROC |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 3 |  |  |  |  | — | — | — |
+| A. Streams | w/o RGB encoder | 3 |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 3 |  |  |  |  |  |  |  |
+|  | w/o context encoder | 3 |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |
+|  | No topography (information) | 3 |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 3 |  |  |  |  |  |  |  |
+|  | Concat fusion | 3 |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 3 |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 3 |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 1† |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |
+
+#### Table B-P.4 Flow-matching group under every inference mode
+
+Only rows that have a velocity branch can be run in the flow modes; `aux_only` has none and is shown in `aux` mode only. This is where `no_vsmooth` and `fm_loss_off` can differ from `full`: in `aux` mode they are expected to match it.
+
+| Variant | Seeds | Bijie test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) | Sikkim (all): F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** | 3 |  |  |  |  |  |  |  |  |
+| No CFM branch | 3 |  | n/a | n/a | n/a |  | n/a | n/a | n/a |
+| CFM loss off | 1† |  |  |  |  |  |  |  |  |
+| No velocity smoothness | 1† |  |  |  |  |  |  |  |  |
+
+#### Table B-P.5 Sikkim zero-shot, Bijie-trained checkpoints of this regime, threshold frozen from Bijie validation: all 714 chips (238 landslide, 476 non-landslide)
+
+| Group | Variant | Seeds | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | Transfer ratio (Sikkim F1 / Bijie test F1) ↑ | ΔF1 | ΔTransfer ratio | Rank on Bijie test | Rank on Sikkim |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 3 |  |  |  |  |  |  |  | — | — |  |  |
+| A. Streams | w/o RGB encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | 3 |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table B-P.6 Sikkim subsets: label quality and outline quality
+
+| Group | Variant | QC subset (532): Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 QC − F1 all | Positives only (238): F1 ↑ | QC positives only (56): F1 ↑ | ΔF1 (QC subset) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** |  |  |  |  |  |  |  |  | — |
+| A. Streams | w/o RGB encoder |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 |  |  |  |  |  |  |  |  |  |
+|  | Width 64 |  |  |  |  |  |  |  |  |  |
+|  | No slope channel |  |  |  |  |  |  |  |  |  |
+
+#### Table B-P.7 Sikkim image-level detection and robustness
+
+| Group | Variant | Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | F1 DEM on ↑ | F1 DEM off ↑ | ΔF1 (off − on) | AUROC DEM off ↑ | Frozen threshold | Oracle threshold | F1 oracle (upper bound) | Calibration gap (oracle − frozen) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** |  |  |  |  |  |  | — |  |  |  |  |  |
+| A. Streams | w/o RGB encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel |  |  |  |  |  |  |  |  |  |  |  |  |
+
+DEM off: the DEM stream and the DEM channel of the context are zeroed at test time (the slope is computed from the zeroed DEM, so it is zero too). For `info_no_topo` the DEM-off F1 must equal the DEM-on F1; any difference is a bug.
+
+Coverage today: seed 0 of 12 variants is evaluated (`crossregion_sikkim_paper_seed0.json`). `full` follows automatically after its three Bijie seeds; seeds 1-2 of the core variants and the six extra variants still need an `eval_crossregion.py --tag paper` run once they are trained (section 18.1, item 2).
+
+#### Table B-P.8 What each row must show on Bijie (no numbers)
+
+| Variant | Information still available on Bijie | F1 / IoU | Precision | Recall | Image level | Why (logic of the model on this dataset) | Sikkim (Bijie-trained) | Why on Sikkim |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| **Full TriEncoderCFMNet** | RGB, DEM, internal slope (context = RGB ‖ DEM, i.e. a copy of the other two streams) | reference | reference | reference | reference | 0.8 m TripleSat imagery: scar texture is fully resolved optically, so most signal is in RGB | reference; keeps the largest share of its Bijie F1 | reference |
+| w/o RGB encoder | everything: RGB still enters through the context stream | small drop or no change | = or ↓ | = | Spec = or ↓ | no information is lost; tests only whether a *dedicated* optical encoder beats RGB mixed with DEM in the context encoder | small drop or no change | optical appearance changes most between the Bijie TripleSat scenes and the Esri Wayback mosaic; a dedicated optical encoder may overfit Bijie colours |
+| w/o DEM encoder | RGB, DEM (through context); **no explicit slope anywhere** | small drop | ↓ (flat bare-ground false alarms) | = | Spec ↓ | DEM survives in the context, but the explicit slope is gone; on Bijie the slope is the only engineered terrain feature | drop if terrain transfers | the Copernicus GLO-30 DEM is 30 m resampled to ~1 m, so the internal slope is near-constant inside each 30 m cell; terrain still helps only at hillslope scale |
+| w/o context encoder | everything: the context stream on Bijie is only RGB ‖ DEM | no change expected | = | = | = | Bijie's context stream is RGB ‖ DEM, a copy of the two other inputs; a drop here would mean the third encoder helps through capacity or early fusion, not through information | no change expected (redundant on Bijie) | same reasoning as in-domain |
+| RGB encoder only | RGB only | drop (size class decides the multimodal claim on Bijie) | ↓ | = or ↓ | Spec ↓, AUROC ↓ | at 0.8 m RGB alone is strong; if the drop is small, the paper must say that on Bijie the topography adds little | **largest drop**; lowest transfer ratio | nothing but appearance to transfer |
+| Context encoder only | RGB + DEM, early-fused in one encoder; no explicit slope | small drop | = | ↓ | = | same information as full, one early-fusion encoder; isolates the value of separate encoders | drop | early fusion of RGB and a differently sourced DEM |
+| No topography (information) | RGB only, still through three encoders (architecture unchanged) | drop ≥ w/o DEM encoder | ↓ | ↓ | Spec ↓ | the cleanest test of the geology-aware claim on Bijie: architecture intact, terrain removed | **large drop**; DEM-off = DEM-on (sanity check) | if terrain is the transferable cue, this is where it shows |
+| Mean fusion | everything (architecture / loss change only) | drop | ↓ | = | AUROC ↓ | on Bijie two streams are copies inside the context, so learned down-weighting of redundancy should matter | **large drop** | gating should down-weight the shifted DEM stream; averaging cannot |
+| Concat fusion | everything (architecture / loss change only) | small drop | ↓ | = | = | learned linear mix versus gating | drop | a fixed linear mix learned on Bijie cannot adapt per scene |
+| Channel-gate fusion | everything (architecture / loss change only) | small drop or no change | = | ↓ at edges | = | per-pixel gamma at 0.8 m resolves scar edges | small drop | per-scene weights kept, per-pixel gamma lost |
+| No CFM branch | everything (architecture / loss change only) | drop if CFM is a contribution | = | ↓ | = | the pilot showed no drop; the paper regime decides | drop if CFM is a contribution | the pilot showed aux_only ≥ full on Sikkim |
+| CFM loss off | everything (architecture / loss change only) | ≈ No CFM branch | = | ↓ | = | separates FM supervision from the extra parameters | ≈ No CFM branch | - |
+| No geomorphological term | everything (architecture / loss change only) | small drop | **↓** (signature) | = or ↑ | Spec ↓ | the prior penalises mask edges where the DEM is flat; 201 of 278 Bijie test images are landslide-free, so false alarms dominate errors | **drop larger than in-domain** | a physical prior should help most where appearance changes; the GLO-30 gradients are coarse, so a smaller effect is possible and must be reported as such |
+| No velocity smoothness | everything (architecture / loss change only) | no change (aux mode) | = | = | = | acts only on the flow field; see the CFM-modes table | no change | - |
+| BCE + Dice | everything (architecture / loss change only) | no change or small drop | ↓ | ↑ | Spec ↓ | the FP-penalising Tversky should buy precision | no change; recall ↑, specificity ↓ | - |
+| Symmetric Tversky | everything (architecture / loss change only) | no change | ↓ | ↑ | = | same reading as BCE + Dice | no change | - |
+| Width 24 | everything (architecture / loss change only) | small drop | = | ↓ | = | 1,941 training images: capacity may matter | small drop or no change | smaller models sometimes transfer better |
+| Width 64 | everything (architecture / loss change only) | no change or drop | = | = | = | more capacity on a small dataset risks overfitting | no change or drop | overfits Bijie appearance |
+| No slope channel | RGB, DEM; no explicit slope anywhere | small drop | ↓ | ↓ on steep scarps | = | on Bijie the internal Sobel slope is the only explicit slope, so this row really removes it | no change or **gain** | the internal Sobel slope of a resampled 30 m DEM is a blocky, low-information channel on Sikkim |
+
+### 18.3 Bijie, pilot regime: complete ablation set (B-R)
+
+Training: pilot regime (AdamW 3e-4, batch 32, FP16, 40 epochs, early stop patience 10; supplementary only). Evaluation: pooled pixel metrics, checkpoint and threshold chosen on the 554 validation images, threshold frozen, `aux` inference unless the table says otherwise. Every Δ is against the `full` row **of this table** (same dataset, same regime); it is never compared across regimes or datasets. Size class (section 17.1): large / small / no change.
+The pilot rows are kept so the reader can see that the ablation conclusions do (or do not) survive a change of training budget. They are never mixed with paper-regime rows in one table.
+
+#### Table B-R.1 Training and model selection on validation (554 validation images)
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Epochs run | Threshold | Val Accuracy ↑ | Val Precision ↑ | Val Recall ↑ | Val F1 ↑ | Val IoU ↑ | Val F1, manuscript metric (thr 0.6) | Train time (h) |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.563 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.566 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.141 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.813 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.910 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.825 | 1† |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.157 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.937 | 0 (not run) |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.756 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.199 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.934 | 1† |  |  |  |  |  |  |  |  |  |  |
+
+The manuscript-metric column is empty for the pilot: the pilot script did not log it.
+
+#### Table B-R.2 Bijie held-out test (278 images: 77 landslide, 201 non-landslide): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.937 | 3 |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.563 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.566 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.141 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.813 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.910 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.825 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.157 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.937 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.937 | 0 (not run) |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.937 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.756 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.199 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.934 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table B-R.3 Image-level landslide presence detection (≥ 20 predicted pixels = flagged)
+
+| Group | Variant | Seeds | Bijie test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | ΔSens | ΔSpec | ΔAUROC |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 3 |  |  |  |  | — | — | — |
+| A. Streams | w/o RGB encoder | 3 |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 3 |  |  |  |  |  |  |  |
+|  | w/o context encoder | 3 |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |
+|  | No topography (information) | 3 |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 3 |  |  |  |  |  |  |  |
+|  | Concat fusion | 3 |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 3 |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 3 |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 0 (not run) |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |
+
+#### Table B-R.4 Flow-matching group under every inference mode
+
+Only rows that have a velocity branch can be run in the flow modes; `aux_only` has none and is shown in `aux` mode only. This is where `no_vsmooth` and `fm_loss_off` can differ from `full`: in `aux` mode they are expected to match it.
+
+| Variant | Seeds | Bijie test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) | Sikkim (all): F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** | 3 |  |  |  |  |  |  |  |  |
+| No CFM branch | 3 |  | n/a | n/a | n/a |  | n/a | n/a | n/a |
+| CFM loss off | 1† |  |  |  |  |  |  |  |  |
+| No velocity smoothness | 0 (not run) |  |  |  |  |  |  |  |  |
+
+#### Table B-R.5 Sikkim zero-shot, Bijie-trained checkpoints of this regime, threshold frozen from Bijie validation: all 714 chips (238 landslide, 476 non-landslide)
+
+| Group | Variant | Seeds | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | Transfer ratio (Sikkim F1 / Bijie test F1) ↑ | ΔF1 | ΔTransfer ratio | Rank on Bijie test | Rank on Sikkim |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 3 |  |  |  |  |  |  |  | — | — |  |  |
+| A. Streams | w/o RGB encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | 3 |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 3 |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 0 (not run) |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table B-R.6 Sikkim subsets: label quality and outline quality
+
+| Group | Variant | QC subset (532): Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 QC − F1 all | Positives only (238): F1 ↑ | QC positives only (56): F1 ↑ | ΔF1 (QC subset) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** |  |  |  |  |  |  |  |  | — |
+| A. Streams | w/o RGB encoder |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 |  |  |  |  |  |  |  |  |  |
+|  | Width 64 |  |  |  |  |  |  |  |  |  |
+|  | No slope channel |  |  |  |  |  |  |  |  |  |
+
+#### Table B-R.7 Sikkim image-level detection and robustness
+
+| Group | Variant | Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | F1 DEM on ↑ | F1 DEM off ↑ | ΔF1 (off − on) | AUROC DEM off ↑ | Frozen threshold | Oracle threshold | F1 oracle (upper bound) | Calibration gap (oracle − frozen) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** |  |  |  |  |  |  | — |  |  |  |  |  |
+| A. Streams | w/o RGB encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel |  |  |  |  |  |  |  |  |  |  |  |  |
+
+DEM off: the DEM stream and the DEM channel of the context are zeroed at test time (the slope is computed from the zeroed DEM, so it is zero too). For `info_no_topo` the DEM-off F1 must equal the DEM-on F1; any difference is a bug.
+
+Coverage today: the 9 core variants × 3 seeds (`crossregion_sikkim_3seed.json`) and seed 0 of `rgb_only` (`crossregion_sikkim_seed0.json`); the other extras were not evaluated in the pilot.
+
+#### Table B-R.8 What each row must show on Bijie (no numbers)
+
+| Variant | Information still available on Bijie | F1 / IoU | Precision | Recall | Image level | Why (logic of the model on this dataset) | Sikkim (Bijie-trained) | Why on Sikkim |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| **Full TriEncoderCFMNet** | RGB, DEM, internal slope (context = RGB ‖ DEM, i.e. a copy of the other two streams) | reference | reference | reference | reference | 0.8 m TripleSat imagery: scar texture is fully resolved optically, so most signal is in RGB | reference; keeps the largest share of its Bijie F1 | reference |
+| w/o RGB encoder | everything: RGB still enters through the context stream | small drop or no change | = or ↓ | = | Spec = or ↓ | no information is lost; tests only whether a *dedicated* optical encoder beats RGB mixed with DEM in the context encoder | small drop or no change | optical appearance changes most between the Bijie TripleSat scenes and the Esri Wayback mosaic; a dedicated optical encoder may overfit Bijie colours |
+| w/o DEM encoder | RGB, DEM (through context); **no explicit slope anywhere** | small drop | ↓ (flat bare-ground false alarms) | = | Spec ↓ | DEM survives in the context, but the explicit slope is gone; on Bijie the slope is the only engineered terrain feature | drop if terrain transfers | the Copernicus GLO-30 DEM is 30 m resampled to ~1 m, so the internal slope is near-constant inside each 30 m cell; terrain still helps only at hillslope scale |
+| w/o context encoder | everything: the context stream on Bijie is only RGB ‖ DEM | no change expected | = | = | = | Bijie's context stream is RGB ‖ DEM, a copy of the two other inputs; a drop here would mean the third encoder helps through capacity or early fusion, not through information | no change expected (redundant on Bijie) | same reasoning as in-domain |
+| RGB encoder only | RGB only | drop (size class decides the multimodal claim on Bijie) | ↓ | = or ↓ | Spec ↓, AUROC ↓ | at 0.8 m RGB alone is strong; if the drop is small, the paper must say that on Bijie the topography adds little | **largest drop**; lowest transfer ratio | nothing but appearance to transfer |
+| Context encoder only | RGB + DEM, early-fused in one encoder; no explicit slope | small drop | = | ↓ | = | same information as full, one early-fusion encoder; isolates the value of separate encoders | drop | early fusion of RGB and a differently sourced DEM |
+| No topography (information) | RGB only, still through three encoders (architecture unchanged) | drop ≥ w/o DEM encoder | ↓ | ↓ | Spec ↓ | the cleanest test of the geology-aware claim on Bijie: architecture intact, terrain removed | **large drop**; DEM-off = DEM-on (sanity check) | if terrain is the transferable cue, this is where it shows |
+| Mean fusion | everything (architecture / loss change only) | drop | ↓ | = | AUROC ↓ | on Bijie two streams are copies inside the context, so learned down-weighting of redundancy should matter | **large drop** | gating should down-weight the shifted DEM stream; averaging cannot |
+| Concat fusion | everything (architecture / loss change only) | small drop | ↓ | = | = | learned linear mix versus gating | drop | a fixed linear mix learned on Bijie cannot adapt per scene |
+| Channel-gate fusion | everything (architecture / loss change only) | small drop or no change | = | ↓ at edges | = | per-pixel gamma at 0.8 m resolves scar edges | small drop | per-scene weights kept, per-pixel gamma lost |
+| No CFM branch | everything (architecture / loss change only) | drop if CFM is a contribution | = | ↓ | = | the pilot showed no drop; the paper regime decides | drop if CFM is a contribution | the pilot showed aux_only ≥ full on Sikkim |
+| CFM loss off | everything (architecture / loss change only) | ≈ No CFM branch | = | ↓ | = | separates FM supervision from the extra parameters | ≈ No CFM branch | - |
+| No geomorphological term | everything (architecture / loss change only) | small drop | **↓** (signature) | = or ↑ | Spec ↓ | the prior penalises mask edges where the DEM is flat; 201 of 278 Bijie test images are landslide-free, so false alarms dominate errors | **drop larger than in-domain** | a physical prior should help most where appearance changes; the GLO-30 gradients are coarse, so a smaller effect is possible and must be reported as such |
+| No velocity smoothness | everything (architecture / loss change only) | no change (aux mode) | = | = | = | acts only on the flow field; see the CFM-modes table | no change | - |
+| BCE + Dice | everything (architecture / loss change only) | no change or small drop | ↓ | ↑ | Spec ↓ | the FP-penalising Tversky should buy precision | no change; recall ↑, specificity ↓ | - |
+| Symmetric Tversky | everything (architecture / loss change only) | no change | ↓ | ↑ | = | same reading as BCE + Dice | no change | - |
+| Width 24 | everything (architecture / loss change only) | small drop | = | ↓ | = | 1,941 training images: capacity may matter | small drop or no change | smaller models sometimes transfer better |
+| Width 64 | everything (architecture / loss change only) | no change or drop | = | = | = | more capacity on a small dataset risks overfitting | no change or drop | overfits Bijie appearance |
+| No slope channel | RGB, DEM; no explicit slope anywhere | small drop | ↓ | ↓ on steep scarps | = | on Bijie the internal Sobel slope is the only explicit slope, so this row really removes it | no change or **gain** | the internal Sobel slope of a resampled 30 m DEM is a blocky, low-information channel on Sikkim |
+
+### 18.4 Landslide4Sense, paper regime: complete ablation set (L-P)
+
+Training: paper regime (manuscript settings: AdamW 3e-4, batch 8, FP32, ReduceLROnPlateau, clip 1.0; Bijie 150 / L4S 200 epochs, no early stop). Evaluation: pooled pixel metrics, checkpoint and threshold chosen on the 760 validation patches, threshold frozen, `aux` inference unless the table says otherwise. Every Δ is against the `full` row **of this table** (same dataset, same regime); it is never compared across regimes or datasets. Size class (section 17.1): large / small / no change.
+The row marked *proposed* is not yet trained (section 18.1, item 4).
+
+#### Table L-P.1 Training and model selection on validation (760 validation patches)
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Epochs run | Threshold | Val Accuracy ↑ | Val Precision ↑ | Val Recall ↑ | Val F1 ↑ | Val IoU ↑ | Val F1, manuscript metric (thr 0.6) | Train time (h) |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 1 → **3 required** |  |  |  |  |  |  |  |  |  |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |
+| A. Streams (proposed, L4S only) | No NDVI (information) *proposed* | NDVI channel of the context stack zeroed; nothing else changes | 5.942 | 0 (3 if run) |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |
+
+#### Table L-P.2 L4S held-out split test (379 patches: 223 landslide, 156 non-landslide): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 1 → **3 required** |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| A. Streams (proposed, L4S only) | No NDVI (information) *proposed* | NDVI channel of the context stack zeroed; nothing else changes | 5.942 | 0 (3 if run) |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table L-P.3 L4S official test (800 patches: 536 landslide, 264 non-landslide; never used for a choice): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | F1 official − F1 split | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 1 → **3 required** |  |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| A. Streams (proposed, L4S only) | No NDVI (information) *proposed* | NDVI channel of the context stack zeroed; nothing else changes | 5.942 | 0 (3 if run) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table L-P.4 Image-level landslide presence detection (≥ 20 predicted pixels = flagged)
+
+| Group | Variant | Seeds | Split test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | Official test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | ΔAUROC (official) |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 1 → **3 required** |  |  |  |  |  |  |  |  | — |
+| A. Streams | w/o RGB encoder | 3 |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 3 |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | 3 |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | 3 |  |  |  |  |  |  |  |  |  |
+| A. Streams (proposed, L4S only) | No NDVI (information) *proposed* | 0 (3 if run) |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 3 |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | 3 |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 3 |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 3 |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 1† |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |  |  |
+
+#### Table L-P.5 Flow-matching group under every inference mode
+
+Only rows that have a velocity branch can be run in the flow modes; `aux_only` has none and is shown in `aux` mode only. This is where `no_vsmooth` and `fm_loss_off` can differ from `full`: in `aux` mode they are expected to match it.
+
+| Variant | Seeds | Split test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) | Official test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** | 1 → **3 required** |  |  |  |  |  |  |  |  |
+| No CFM branch | 3 |  | n/a | n/a | n/a |  | n/a | n/a | n/a |
+| CFM loss off | 1† |  |  |  |  |  |  |  |  |
+| No velocity smoothness | 1† |  |  |  |  |  |  |  |  |
+
+#### Table L-P.6 What each row must show on Landslide4Sense (no numbers)
+
+| Variant | Information still available on L4S | F1 / IoU | Precision | Recall | Image level | Why (logic of the model on this dataset) |
+|:--|:--|:--|:--|:--|:--|:--|
+| **Full TriEncoderCFMNet** | RGB, DEM, internal slope, NDVI, B13 slope (context = R, G, B, NDVI, B13, B14) | reference | reference | reference | reference | 10 m Sentinel-2 (upsampled 128 → 256): a scar is a few pixels wide, so spectral (NDVI) and terrain cues matter more than texture |
+| w/o RGB encoder | everything: RGB still enters through the context stream | no change or small drop | = | = | = | no information is lost (RGB is in the context); at 10 m the optical texture adds little |
+| w/o DEM encoder | everything: DEM (B14) and slope (B13) still enter through the context; only the internal Sobel slope is lost | no change or small drop | = | = or ↓ | = | DEM and slope still reach the model through B13 and B14 in the context; only the internal Sobel slope is lost |
+| w/o context encoder | RGB, DEM, internal slope; **NDVI and B13 are lost** (NDVI exists only in the context stream) | **large drop** (the decisive L4S stream row) | ↓ | **↓** (vegetation loss is the main scar cue at 10 m) | Sens ↓ | NDVI exists only in the context stream, so this row removes NDVI and B13 together |
+| RGB encoder only | RGB only | **largest drop** | ↓↓ | ↓↓ | Sens ↓, AUROC ↓ | 3 visible bands at 10 m are the weakest input in the study |
+| Context encoder only | RGB, NDVI, B13 slope, DEM, early-fused in one encoder (almost all information) | small drop or no change | = | = | ≈ full | the context encoder alone sees almost all information; a near-full score means the separate encoders matter only on Bijie |
+| No topography (information) | RGB + NDVI (DEM stream zeroed, context B13 and B14 zeroed) | drop | ↓ (flat-terrain false alarms) | ↓ | Spec ↓ | terrain removed but NDVI kept; compare with No NDVI to rank the two kinds of information |
+| No NDVI (information) *proposed* | RGB, DEM, both slopes; NDVI lost | drop (proposed) | ↓ | ↓ | Sens ↓ | the only row that separates NDVI from slope/DEM inside the context; without it a drop in 'w/o context encoder' cannot be attributed |
+| Mean fusion | everything (architecture / loss change only) | small drop | ↓ | = | AUROC ↓ | streams carry less duplicated information on L4S than on Bijie |
+| Concat fusion | everything (architecture / loss change only) | small drop or no change | = | = | = | learned linear mix versus gating |
+| Channel-gate fusion | everything (architecture / loss change only) | no change | = | = | = | a per-pixel gamma has little to resolve when a scar spans a few upsampled pixels |
+| No CFM branch | everything (architecture / loss change only) | drop if CFM is a contribution | = | ↓ | = | the pilot showed no drop; the paper regime decides |
+| CFM loss off | everything (architecture / loss change only) | ≈ No CFM branch | = | ↓ | = | separates FM supervision from the extra parameters |
+| No geomorphological term | everything (architecture / loss change only) | small drop or no change | ↓ | = | Spec ↓ | the DEM gradient at 10 m (upsampled) is smooth, so the edge prior is weaker than on Bijie |
+| No velocity smoothness | everything (architecture / loss change only) | no change (aux mode) | = | = | = | acts only on the flow field; see the CFM-modes table |
+| BCE + Dice | everything (architecture / loss change only) | no change or small drop | ↓ | ↑ | Spec ↓ | the FP-penalising Tversky should buy precision |
+| Symmetric Tversky | everything (architecture / loss change only) | no change | ↓ | ↑ | = | same reading as BCE + Dice |
+| Width 24 | everything (architecture / loss change only) | small drop | = | ↓ | = | 2,660 training patches |
+| Width 64 | everything (architecture / loss change only) | no change | = | = | = | saturation |
+| No slope channel | everything: slope still enters as B13 in the context | no change | = | = | = | the slope still arrives as B13; a drop here would mean the internal Sobel slope differs usefully from B13 |
+
+### 18.5 Landslide4Sense, pilot regime: complete ablation set (L-R)
+
+Training: pilot regime (AdamW 3e-4, batch 32, FP16, 40 epochs, early stop patience 10; supplementary only). Evaluation: pooled pixel metrics, checkpoint and threshold chosen on the 760 validation patches, threshold frozen, `aux` inference unless the table says otherwise. Every Δ is against the `full` row **of this table** (same dataset, same regime); it is never compared across regimes or datasets. Size class (section 17.1): large / small / no change.
+The pilot rows are kept so the reader can see that the ablation conclusions do (or do not) survive a change of training budget. They are never mixed with paper-regime rows in one table.
+
+#### Table L-R.1 Training and model selection on validation (760 validation patches)
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Epochs run | Threshold | Val Accuracy ↑ | Val Precision ↑ | Val Recall ↑ | Val F1 ↑ | Val IoU ↑ | Val F1, manuscript metric (thr 0.6) | Train time (h) |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 2 |  |  |  |  |  |  |  |  |  |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 2 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 2 |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 2 |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |
+
+The manuscript-metric column is empty for the pilot: the pilot script did not log it.
+
+#### Table L-R.2 L4S held-out split test (379 patches: 223 landslide, 156 non-landslide): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 2 |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table L-R.3 L4S official test (800 patches: 536 landslide, 264 non-landslide; never used for a choice): pixel metrics
+
+| Group | Variant | What is removed or changed | Params (M) | Seeds | Best Epoch | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 per landslide image ↑ | F1 official − F1 split | ΔF1 | ΔIoU | ΔPrecision | ΔRecall | Size class |
+|:--|:--|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | nothing | 5.942 | 2 |  |  |  |  |  |  |  |  |  | — | — | — | — |  |
+| A. Streams | w/o RGB encoder | optical encoder removed | 4.568 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | terrain encoder (+ internal slope) removed | 4.570 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | context encoder removed | 4.561 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | DEM and context encoders removed | 3.139 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | RGB and DEM encoders removed | 3.146 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | DEM + slope zeroed in every stream | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | gated fusion -> average | 5.818 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | gated fusion -> concat + 1x1 conv | 5.915 | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | spatial gamma removed | 5.830 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | velocity UNet + FM losses removed | 4.161 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | velocity UNet kept, FM + smoothness weights 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | lambda_geo = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | lambda_v = 0 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | Tversky -> BCE + Dice | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | alpha = beta = 0.5 | 5.942 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | pyramid width 48 -> 24 | 2.759 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | pyramid width 48 -> 64 | 9.205 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | internal Sobel slope removed from DEM encoder | 5.939 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table L-R.4 Image-level landslide presence detection (≥ 20 predicted pixels = flagged)
+
+| Group | Variant | Seeds | Split test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | Official test: Sens ↑ | Spec ↑ | FAR ↓ | AUROC ↑ | ΔAUROC (official) |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| - | **Full TriEncoderCFMNet** | 2 |  |  |  |  |  |  |  |  | — |
+| A. Streams | w/o RGB encoder | 2 |  |  |  |  |  |  |  |  |  |
+|  | w/o DEM encoder | 2 |  |  |  |  |  |  |  |  |  |
+|  | w/o context encoder | 2 |  |  |  |  |  |  |  |  |  |
+|  | RGB encoder only | 1† |  |  |  |  |  |  |  |  |  |
+|  | Context encoder only | 1† |  |  |  |  |  |  |  |  |  |
+|  | No topography (information) | 1† |  |  |  |  |  |  |  |  |  |
+| B. Fusion | Mean fusion | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |
+|  | Concat fusion | 1† (seed 1 unfinished) |  |  |  |  |  |  |  |  |  |
+|  | Channel-gate fusion | 1† |  |  |  |  |  |  |  |  |  |
+| C. Flow matching | No CFM branch | 1† |  |  |  |  |  |  |  |  |  |
+|  | CFM loss off | 1† |  |  |  |  |  |  |  |  |  |
+| D. Loss | No geomorphological term | 1† |  |  |  |  |  |  |  |  |  |
+|  | No velocity smoothness | 1† |  |  |  |  |  |  |  |  |  |
+|  | BCE + Dice | 1† |  |  |  |  |  |  |  |  |  |
+|  | Symmetric Tversky | 1† |  |  |  |  |  |  |  |  |  |
+| E. Capacity | Width 24 | 1† |  |  |  |  |  |  |  |  |  |
+|  | Width 64 | 1† |  |  |  |  |  |  |  |  |  |
+|  | No slope channel | 1† |  |  |  |  |  |  |  |  |  |
+
+#### Table L-R.5 Flow-matching group under every inference mode
+
+Only rows that have a velocity branch can be run in the flow modes; `aux_only` has none and is shown in `aux` mode only. This is where `no_vsmooth` and `fm_loss_off` can differ from `full`: in `aux` mode they are expected to match it.
+
+| Variant | Seeds | Split test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) | Official test: F1 aux ↑ | F1 released ↑ | F1 inverse ↑ | Noise sd (flow) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** | 2 |  |  |  |  |  |  |  |  |
+| No CFM branch | 1† |  | n/a | n/a | n/a |  | n/a | n/a | n/a |
+| CFM loss off | 1† |  |  |  |  |  |  |  |  |
+| No velocity smoothness | 1† |  |  |  |  |  |  |  |  |
+
+#### Table L-R.6 What each row must show on Landslide4Sense (no numbers)
+
+| Variant | Information still available on L4S | F1 / IoU | Precision | Recall | Image level | Why (logic of the model on this dataset) |
+|:--|:--|:--|:--|:--|:--|:--|
+| **Full TriEncoderCFMNet** | RGB, DEM, internal slope, NDVI, B13 slope (context = R, G, B, NDVI, B13, B14) | reference | reference | reference | reference | 10 m Sentinel-2 (upsampled 128 → 256): a scar is a few pixels wide, so spectral (NDVI) and terrain cues matter more than texture |
+| w/o RGB encoder | everything: RGB still enters through the context stream | no change or small drop | = | = | = | no information is lost (RGB is in the context); at 10 m the optical texture adds little |
+| w/o DEM encoder | everything: DEM (B14) and slope (B13) still enter through the context; only the internal Sobel slope is lost | no change or small drop | = | = or ↓ | = | DEM and slope still reach the model through B13 and B14 in the context; only the internal Sobel slope is lost |
+| w/o context encoder | RGB, DEM, internal slope; **NDVI and B13 are lost** (NDVI exists only in the context stream) | **large drop** (the decisive L4S stream row) | ↓ | **↓** (vegetation loss is the main scar cue at 10 m) | Sens ↓ | NDVI exists only in the context stream, so this row removes NDVI and B13 together |
+| RGB encoder only | RGB only | **largest drop** | ↓↓ | ↓↓ | Sens ↓, AUROC ↓ | 3 visible bands at 10 m are the weakest input in the study |
+| Context encoder only | RGB, NDVI, B13 slope, DEM, early-fused in one encoder (almost all information) | small drop or no change | = | = | ≈ full | the context encoder alone sees almost all information; a near-full score means the separate encoders matter only on Bijie |
+| No topography (information) | RGB + NDVI (DEM stream zeroed, context B13 and B14 zeroed) | drop | ↓ (flat-terrain false alarms) | ↓ | Spec ↓ | terrain removed but NDVI kept; compare with No NDVI to rank the two kinds of information |
+| No NDVI (information) *proposed* | RGB, DEM, both slopes; NDVI lost | drop (proposed) | ↓ | ↓ | Sens ↓ | the only row that separates NDVI from slope/DEM inside the context; without it a drop in 'w/o context encoder' cannot be attributed |
+| Mean fusion | everything (architecture / loss change only) | small drop | ↓ | = | AUROC ↓ | streams carry less duplicated information on L4S than on Bijie |
+| Concat fusion | everything (architecture / loss change only) | small drop or no change | = | = | = | learned linear mix versus gating |
+| Channel-gate fusion | everything (architecture / loss change only) | no change | = | = | = | a per-pixel gamma has little to resolve when a scar spans a few upsampled pixels |
+| No CFM branch | everything (architecture / loss change only) | drop if CFM is a contribution | = | ↓ | = | the pilot showed no drop; the paper regime decides |
+| CFM loss off | everything (architecture / loss change only) | ≈ No CFM branch | = | ↓ | = | separates FM supervision from the extra parameters |
+| No geomorphological term | everything (architecture / loss change only) | small drop or no change | ↓ | = | Spec ↓ | the DEM gradient at 10 m (upsampled) is smooth, so the edge prior is weaker than on Bijie |
+| No velocity smoothness | everything (architecture / loss change only) | no change (aux mode) | = | = | = | acts only on the flow field; see the CFM-modes table |
+| BCE + Dice | everything (architecture / loss change only) | no change or small drop | ↓ | ↑ | Spec ↓ | the FP-penalising Tversky should buy precision |
+| Symmetric Tversky | everything (architecture / loss change only) | no change | ↓ | ↑ | = | same reading as BCE + Dice |
+| Width 24 | everything (architecture / loss change only) | small drop | = | ↓ | = | 2,660 training patches |
+| Width 64 | everything (architecture / loss change only) | no change | = | = | = | saturation |
+| No slope channel | everything: slope still enters as B13 in the context | no change | = | = | = | the slope still arrives as B13; a drop here would mean the internal Sobel slope differs usefully from B13 |
+
+### 18.6 Are the conclusions the same across sets? (filled last)
+
+One row per ablation claim. Each cell is the size class (large drop / small drop / no change / gain) taken from the
+`full`-relative Δ of the named table. A claim is called **robust** only if the cells agree in direction across both
+datasets in the paper regime (or the disagreement is explained by the information difference in 18.1, item 1).
+
+| Claim (component) | Row(s) | B-P Bijie test | B-P Sikkim | L-P split test | L-P official test | B-R Bijie test (pilot) | L-R official test (pilot) | Robust? |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| dedicated optical encoder | w/o RGB encoder | | | | | | | |
+| dedicated terrain encoder | w/o DEM encoder | | | | | | | |
+| third (context) stream | w/o context encoder | | | | | | | |
+| topography is informative | No topography | | | | | | | |
+| vegetation signal (L4S only) | No NDVI *proposed* | n/a | n/a | | | n/a | n/a | |
+| multimodality | RGB encoder only | | | | | | | |
+| separate encoders vs early fusion | Context encoder only | | | | | | | |
+| gated fusion | Mean / Concat fusion | | | | | | | |
+| spatial gamma | Channel-gate fusion | | | | | | | |
+| CFM branch | No CFM branch, CFM loss off | | | | | | | |
+| geomorphological prior | No geomorphological term | | | | | | | |
+| asymmetric Tversky | BCE + Dice, Symmetric Tversky | | | | | | | |
+| capacity | Width 24 / 64 | | | | | | | |
+| explicit slope channel | No slope channel | | | | | | | |
+
+### 18.7 Baselines: one set per dataset and regime
+
+Paper regime = the manuscript settings (as for our model). Repo regime = the settings in the released baseline code (100 epochs, batch 32, Adam, no scheduler). A repo-regime row is filled **only** for a baseline whose paper-regime verification failed (|ΔF1| > 0.06 in Table S1); the other cells stay empty and are marked "not needed". Our model is trained only in the paper regime, so it appears as a reference row in both regimes.
+
+#### Table BL-B-P.1 Bijie, baselines, paper regime: verification and in-domain test
+
+| Model | Input | Seeds | Best Epoch | Val F1, manuscript metric | Manuscript F1 | ΔF1 vs manuscript | Verdict | Test Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 − ours |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | RGB | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| LinkNet | RGB | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) | RGB | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| Transformer-UNet ‡ | RGB | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream UNet | RGB / DEM ×3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) | RGB / DEM ×3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* | RGB / DEM / RGB ‖ DEM | 3 |  |  |  |  |  |  |  |  |  |  |  | — |
+
+#### Table BL-B-P.2 Bijie, baselines, paper regime: image level and Sikkim zero-shot
+
+| Model | Bijie test: Sens ↑ | Spec ↑ | AUROC ↑ | Sikkim all: Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | Transfer ratio ↑ | Sikkim QC: F1 ↑ | Sikkim: Sens ↑ | Spec ↑ | AUROC ↑ | F1 DEM off (dual-stream only) | Calibration gap |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| LinkNet |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| DeepLabV3 (ResNet-50) |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| Transformer-UNet ‡ |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| Dual-Stream UNet |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table BL-B-R.1 Bijie, baselines, repo regime (fallback): verification and in-domain test
+
+| Model | Input | Seeds | Best Epoch | Val F1, manuscript metric | Manuscript F1 | ΔF1 vs manuscript | Verdict | Test Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | F1 − ours |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | RGB | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| LinkNet | RGB | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) | RGB | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| Transformer-UNet ‡ | RGB | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream UNet | RGB / DEM ×3 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) | RGB / DEM ×3 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* | RGB / DEM / RGB ‖ DEM | as needed |  |  |  |  |  |  |  |  |  |  |  | — |
+
+#### Table BL-B-R.2 Bijie, baselines, repo regime (fallback): image level and Sikkim zero-shot
+
+| Model | Bijie test: Sens ↑ | Spec ↑ | AUROC ↑ | Sikkim all: Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | Transfer ratio ↑ | Sikkim QC: F1 ↑ | Sikkim: Sens ↑ | Spec ↑ | AUROC ↑ | F1 DEM off (dual-stream only) | Calibration gap |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| LinkNet |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| DeepLabV3 (ResNet-50) |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| Transformer-UNet ‡ |  |  |  |  |  |  |  |  |  |  |  |  | n/a (no DEM) |  |
+| Dual-Stream UNet |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Table BL-L-P.1 Landslide4Sense, baselines, paper regime: verification and in-domain test
+
+| Model | Input | Seeds | Best Epoch | Val F1, manuscript metric | Manuscript F1 | ΔF1 vs manuscript | Verdict | Split test F1 ↑ | Split IoU ↑ | Official Accuracy ↑ | Official Precision ↑ | Official Recall ↑ | Official F1 ↑ | Official IoU ↑ | Official F1 95 % CI | Official F1 − ours |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | B4, B3, B2, B11, B12, B8A | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| LinkNet | B4, B3, B2 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) | B8 (NIR), B3, B2 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Transformer-UNet ‡ | B4, B3, B2 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream UNet | RGB / NDVI, B13, B14 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) | RGB / NDVI, B13, B14 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* | RGB / B14 / R, G, B, NDVI, B13, B14 | 1† |  |  |  |  |  |  |  |  |  |  |  |  |  | — |
+
+#### Table BL-L-P.2 Landslide4Sense, baselines, paper regime: image level
+
+| Model | Split test: Sens ↑ | Spec ↑ | AUROC ↑ | Official test: Sens ↑ | Spec ↑ | AUROC ↑ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet |  |  |  |  |  |  |
+| LinkNet |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) |  |  |  |  |  |  |
+| Transformer-UNet ‡ |  |  |  |  |  |  |
+| Dual-Stream UNet |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* |  |  |  |  |  |  |
+
+#### Table BL-L-R.1 Landslide4Sense, baselines, repo regime (fallback): verification and in-domain test
+
+| Model | Input | Seeds | Best Epoch | Val F1, manuscript metric | Manuscript F1 | ΔF1 vs manuscript | Verdict | Split test F1 ↑ | Split IoU ↑ | Official Accuracy ↑ | Official Precision ↑ | Official Recall ↑ | Official F1 ↑ | Official IoU ↑ | Official F1 95 % CI | Official F1 − ours |
+|:--|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet | B4, B3, B2, B11, B12, B8A | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| LinkNet | B4, B3, B2 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) | B8 (NIR), B3, B2 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Transformer-UNet ‡ | B4, B3, B2 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream UNet | RGB / NDVI, B13, B14 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) | RGB / NDVI, B13, B14 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* | RGB / B14 / R, G, B, NDVI, B13, B14 | as needed |  |  |  |  |  |  |  |  |  |  |  |  |  | — |
+
+#### Table BL-L-R.2 Landslide4Sense, baselines, repo regime (fallback): image level
+
+| Model | Split test: Sens ↑ | Spec ↑ | AUROC ↑ | Official test: Sens ↑ | Spec ↑ | AUROC ↑ |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|
+| UNet |  |  |  |  |  |  |
+| LinkNet |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) |  |  |  |  |  |  |
+| Transformer-UNet ‡ |  |  |  |  |  |  |
+| Dual-Stream UNet |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) |  |  |  |  |  |  |
+| *TriEncoderCFMNet full (paper regime, reference)* |  |  |  |  |  |  |
+
+No Landslide4Sense-trained model is tested on Sikkim: see section 18.1, item 3.
+
+### 18.8 Optional: Bijie-trained models on the Landslide4Sense official test (second zero-shot target)
+
+Not scheduled. It needs no training: every Bijie checkpoint reads RGB + DEM, and L4S provides both (B4, B3, B2 and B14), so the context stream can be built exactly as on Bijie (RGB ‖ DEM). It would show whether the Sikkim conclusions hold for a second target that differs in sensor (Sentinel-2), resolution (10 m, about 12× coarser than Bijie) and region (several countries). The resolution gap is large, so a low absolute F1 is expected for every model; the comparison of interest is the ranking and the transfer ratio. It is worth running only if a reviewer asks for more than one transfer target.
+
+| Model / variant | Seeds | Accuracy ↑ | Precision ↑ | Recall ↑ | F1 ↑ | IoU ↑ | F1 95 % CI | Transfer ratio (L4S F1 / Bijie F1) ↑ | Sens ↑ | Spec ↑ | AUROC ↑ |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| **Full TriEncoderCFMNet** |  |  |  |  |  |  |  |  |  |  |  |
+| w/o RGB encoder |  |  |  |  |  |  |  |  |  |  |  |
+| w/o DEM encoder |  |  |  |  |  |  |  |  |  |  |  |
+| w/o context encoder |  |  |  |  |  |  |  |  |  |  |  |
+| RGB encoder only |  |  |  |  |  |  |  |  |  |  |  |
+| No topography (information) |  |  |  |  |  |  |  |  |  |  |  |
+| Mean fusion |  |  |  |  |  |  |  |  |  |  |  |
+| No geomorphological term |  |  |  |  |  |  |  |  |  |  |  |
+| UNet (RGB-only Bijie model) |  |  |  |  |  |  |  |  |  |  |  |
+| DeepLabV3 (ResNet-50) |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream UNet |  |  |  |  |  |  |  |  |  |  |  |
+| Dual-Stream Gated (DiGATe) |  |  |  |  |  |  |  |  |  |  |  |
