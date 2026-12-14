@@ -421,38 +421,38 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 
 | Baseline | seeds | manuscript val F1 | retrained val F1 | diff | manuscript val IoU | retrained val IoU | retrained P / R | best epoch | verdict |
 |:--|--:|:--|:--|--:|:--|:--|:--|:--|:--|
-| UNet | 0 | 0.873 | running | | 0.842 | | | | |
+| UNet | 2 | 0.873 | 0.882±0.006 | +0.009 | 0.842 | 0.853±0.006 | 0.913±0.023 / 0.931±0.016 | 125±34 | reproduced (|diff| <= 0.03) |
 | LinkNet | 1 | - | 0.733 | +nan | - | 0.733 | 1.000 / 0.733 | 1 | - |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | 0.927 | running | | 0.899 | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | 0.830-0.855 (6 rows) | running | | 0.798-0.825 | | | | |
-| Dual-Stream UNet | 0 | 0.875 | running | | 0.843 | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | 0.897 | running | | 0.869 | | | | |
-| **TriEncoderCFMNet full, retrained (paper regime; metric at thr 0.6 as train.py)** | 1 | 0.817 (Table 2 prints 0.739 for L4S) | 0.788 | -0.029 | 0.789 | 0.756 | 0.832 / 0.893 | 145 | reproduced (|diff| <= 0.03) |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 2 | 0.927 | 0.942±0.002 | +0.015 | 0.899 | 0.918±0.003 | 0.951±0.008 / 0.963±0.005 | 125±25 | reproduced (|diff| <= 0.03) |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.830-0.855 (6 rows) | 0.839 | -0.002 | 0.798-0.825 | 0.808 | 0.874 / 0.921 | 142 | reproduced (|diff| <= 0.03) |
+| Dual-Stream UNet | 1 | 0.875 | 0.895 | +0.020 | 0.843 | 0.866 | 0.930 / 0.925 | 98 | reproduced (|diff| <= 0.03) |
+| Dual-Stream Gated (DiGATe) | 1 | 0.897 | 0.893 | -0.004 | 0.869 | 0.865 | 0.924 / 0.932 | 68 | reproduced (|diff| <= 0.03) |
+| **TriEncoderCFMNet full, retrained (paper regime; metric at thr 0.6 as train.py)** | 3 | 0.817 (Table 2 prints 0.739 for L4S) | 0.771±0.047 | -0.046 | 0.789 | 0.740±0.049 | 0.812±0.065 / 0.893±0.018 | 122±20 | close (<= 0.06) |
 
 ### 13.1 Verification on Landslide4Sense: manuscript metric (best-epoch validation, per-image mean, threshold 0.5)
 
 | Baseline | seeds | manuscript val F1 | retrained val F1 | diff | manuscript val IoU | retrained val IoU | retrained P / R | best epoch | verdict |
 |:--|--:|:--|:--|--:|:--|:--|:--|:--|:--|
-| UNet | 0 | 0.680 | running | | 0.611 | | | | |
+| UNet | 1 | 0.680 | 0.657 | -0.023 | 0.611 | 0.581 | 0.687 / 0.802 | 171 | reproduced (|diff| <= 0.03) |
 | LinkNet | 1 | 0.431 | 0.481 | +0.050 | 0.359 | 0.406 | 0.537 / 0.718 | 141 | close (<= 0.06) |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | 0.710 | running | | 0.636 | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | 0.603-0.632 (6 rows) | running | | 0.535-0.560 | | | | |
-| Dual-Stream UNet | 0 | 0.656 | running | | 0.581 | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | 0.710 | running | | 0.634 | | | | |
-| **TriEncoderCFMNet full, retrained (paper regime)** | 0 | 0.705 | running | | 0.632 | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 1 | 0.710 | 0.691 | -0.019 | 0.636 | 0.614 | 0.744 / 0.776 | 91 | reproduced (|diff| <= 0.03) |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.603-0.632 (6 rows) | 0.592 | -0.027 | 0.535-0.560 | 0.521 | 0.682 / 0.743 | 97 | reproduced (|diff| <= 0.03) |
+| Dual-Stream UNet | 1 | 0.656 | 0.656 | -0.000 | 0.581 | 0.577 | 0.675 / 0.810 | 77 | reproduced (|diff| <= 0.03) |
+| Dual-Stream Gated (DiGATe) | 1 | 0.710 | 0.681 | -0.029 | 0.634 | 0.602 | 0.719 / 0.801 | 99 | reproduced (|diff| <= 0.03) |
+| **TriEncoderCFMNet full, retrained (paper regime; metric at thr 0.6 as train.py)** | 1 | 0.705 (Table 2 prints 0.739 for L4S) | 0.667 | -0.038 | 0.632 | 0.591 | 0.735 / 0.759 | 57 | close (<= 0.06) |
 
 ### 13.2 Bijie held-out test: pooled metrics, threshold frozen from val
 
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
-| UNet | 0 | running | | | | |
+| UNet | 2 | 0.985±0.001 | 0.741±0.003 | 0.736±0.032 | **0.738±0.017** | 0.585±0.022 |
 | LinkNet | 1 | 0.972 | 0.000 | 0.000 | **0.000** | 0.000 |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
-| Dual-Stream UNet | 0 | running | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | running | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 2 | 0.991±0.001 | 0.843±0.029 | 0.852±0.019 | **0.847±0.024** | 0.735±0.037 |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.980 | 0.626 | 0.684 | **0.654** | 0.485 |
+| Dual-Stream UNet | 1 | 0.988 | 0.782 | 0.773 | **0.777** | 0.636 |
+| Dual-Stream Gated (DiGATe) | 1 | 0.986 | 0.731 | 0.773 | **0.751** | 0.602 |
 | **TriEncoderCFMNet full (pilot regime)** | 3 | 0.972±0.001 | 0.499±0.010 | 0.535±0.007 | **0.516±0.008** | 0.348±0.008 |
-| **TriEncoderCFMNet full (paper regime, retrained)** | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 |
+| **TriEncoderCFMNet full (paper regime, retrained)** | 3 | 0.979±0.000 | 0.633±0.015 | 0.605±0.024 | **0.618±0.008** | 0.448±0.009 |
 | TriEncoderCFMNet `no_ctx` (paper regime) | 1 | 0.980 | 0.641 | 0.617 | **0.629** | 0.459 |
 | TriEncoderCFMNet `fm_loss_off` (paper regime) | 1 | 0.980 | 0.656 | 0.616 | **0.636** | 0.466 |
 | TriEncoderCFMNet `aux_only` (paper regime) | 1 | 0.977 | 0.590 | 0.580 | **0.585** | 0.414 |
@@ -462,14 +462,14 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
-| UNet | 0 | running | | | | |
+| UNet | 1 | 0.983 | 0.634 | 0.792 | **0.704** | 0.543 |
 | LinkNet | 1 | 0.973 | 0.488 | 0.657 | **0.560** | 0.389 |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
-| Dual-Stream UNet | 0 | running | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | running | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 1 | 0.983 | 0.652 | 0.745 | **0.696** | 0.533 |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.977 | 0.549 | 0.753 | **0.635** | 0.465 |
+| Dual-Stream UNet | 1 | 0.984 | 0.666 | 0.776 | **0.717** | 0.559 |
+| Dual-Stream Gated (DiGATe) | 1 | 0.984 | 0.679 | 0.762 | **0.718** | 0.560 |
 | **TriEncoderCFMNet full (pilot regime)** | 2 | 0.984±0.000 | 0.679±0.004 | 0.729±0.001 | **0.703±0.002** | 0.542±0.002 |
-| **TriEncoderCFMNet full (paper regime, retrained)** | 0 | running | | | | |
+| **TriEncoderCFMNet full (paper regime, retrained)** | 1 | 0.984 | 0.671 | 0.736 | **0.702** | 0.541 |
 | TriEncoderCFMNet `no_ctx` (paper regime) | 1 | 0.984 | 0.687 | 0.707 | **0.697** | 0.535 |
 | TriEncoderCFMNet `fm_loss_off` (paper regime) | 1 | 0.984 | 0.668 | 0.734 | **0.699** | 0.538 |
 | TriEncoderCFMNet `aux_only` (paper regime) | 1 | 0.984 | 0.670 | 0.748 | **0.707** | 0.546 |
@@ -479,14 +479,14 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU |
 |:--|--:|:--|:--|:--|:--|:--|
-| UNet | 0 | running | | | | |
+| UNet | 1 | 0.980 | 0.468 | 0.571 | **0.514** | 0.346 |
 | LinkNet | 1 | 0.979 | 0.444 | 0.468 | **0.455** | 0.295 |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | |
-| Dual-Stream UNet | 0 | running | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | running | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 1 | 0.983 | 0.543 | 0.481 | **0.510** | 0.342 |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.983 | 0.578 | 0.373 | **0.454** | 0.293 |
+| Dual-Stream UNet | 1 | 0.984 | 0.582 | 0.614 | **0.598** | 0.426 |
+| Dual-Stream Gated (DiGATe) | 1 | 0.985 | 0.613 | 0.608 | **0.611** | 0.439 |
 | **TriEncoderCFMNet full (pilot regime)** | 2 | 0.984±0.000 | 0.566±0.005 | 0.648±0.022 | **0.604±0.007** | 0.433±0.007 |
-| **TriEncoderCFMNet full (paper regime, retrained)** | 0 | running | | | | |
+| **TriEncoderCFMNet full (paper regime, retrained)** | 1 | 0.985 | 0.596 | 0.658 | **0.625** | 0.455 |
 | TriEncoderCFMNet `no_ctx` (paper regime) | 1 | 0.985 | 0.623 | 0.485 | **0.546** | 0.375 |
 | TriEncoderCFMNet `fm_loss_off` (paper regime) | 1 | 0.984 | 0.570 | 0.675 | **0.618** | 0.447 |
 | TriEncoderCFMNet `aux_only` (paper regime) | 1 | 0.986 | 0.625 | 0.638 | **0.631** | 0.461 |
@@ -496,14 +496,14 @@ Training: manuscript-stated protocol (AdamW 3e-4, plateau 15, clip 1.0, batch 8,
 
 | Model | seeds | Accuracy | Precision | Recall | F1 | IoU | F1 QC subset | F1 QC positives | image AUROC |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|
-| UNet | 0 | running | | | | | | | |
+| UNet | 2 | 0.918±0.003 | 0.215±0.005 | 0.176±0.010 | **0.194±0.004** | 0.107±0.002 | 0.141±0.021 | 0.324±0.035 | 0.635±0.011 |
 | LinkNet | 1 | 0.944 | 0.000 | 0.000 | **0.000** | 0.000 | 0.000 | 0.000 | 0.524 |
-| DeepLabV3+ (repo: DeepLabV3-R50) | 0 | running | | | | | | | |
-| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 0 | running | | | | | | | |
-| Dual-Stream UNet | 0 | running | | | | | | | |
-| Dual-Stream Gated (DiGATe) | 0 | running | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) | 2 | 0.930±0.002 | 0.250±0.001 | 0.124±0.012 | **0.166±0.011** | 0.090±0.006 | 0.126±0.009 | 0.246±0.007 | 0.655±0.015 |
+| Transformer-UNet stand-in (=TransUNet/ShapeFormer/RMAU-Net/DEP-UNet/EMR-HRNet/GMNet) | 1 | 0.933 | 0.312 | 0.163 | **0.214** | 0.120 | 0.164 | 0.283 | 0.637 |
+| Dual-Stream UNet | 1 | 0.882 | 0.146 | 0.233 | **0.180** | 0.099 | 0.094 | 0.355 | 0.583 |
+| Dual-Stream Gated (DiGATe) | 1 | 0.926 | 0.273 | 0.200 | **0.231** | 0.131 | 0.192 | 0.374 | 0.663 |
 | **TriEncoderCFMNet full (pilot regime)** | 3 | 0.930±0.002 | 0.279±0.004 | 0.164±0.017 | **0.206±0.012** | 0.115±0.008 | 0.240±0.019 | 0.393±0.032 | 0.703±0.014 |
-| **TriEncoderCFMNet full (paper regime, retrained)** | 0 | running | | | | | | | |
+| **TriEncoderCFMNet full (paper regime, retrained)** | 3 | 0.925±0.006 | 0.252±0.020 | 0.177±0.021 | **0.207±0.007** | 0.115±0.004 | 0.201±0.013 | 0.372±0.028 | 0.714±0.014 |
 | TriEncoderCFMNet `no_ctx` (paper regime) | 1 | 0.924 | 0.258 | 0.201 | **0.226** | 0.127 | 0.198 | 0.367 | 0.719 |
 | TriEncoderCFMNet `fm_loss_off` (paper regime) | 1 | 0.919 | 0.236 | 0.204 | **0.219** | 0.123 | 0.201 | 0.417 | 0.711 |
 | TriEncoderCFMNet `aux_only` (paper regime) | 1 | 0.931 | 0.285 | 0.165 | **0.209** | 0.117 | 0.209 | 0.352 | 0.714 |
@@ -547,17 +547,17 @@ Same metric as the manuscript tables (per-image ratios with eps 1e-6, averaged p
 | Manuscript row | Manuscript: best ep | Accuracy | Precision | Recall | F1 | IoU | Retrained: seeds | best ep | Accuracy | Precision | Recall | F1 | IoU | dF1 | Verdict |
 |:--|--:|:--|:--|:--|:--|:--|--:|:--|:--|:--|:--|:--|:--|--:|:--|
 | *Expected (good paper)* | - | - | - | - | - | - | - | - | *within 0.03 of manuscript* | *within 0.03* | *within 0.03* | *within 0.03* | *within 0.03* | *<= 0.03* | *reproduced* |
-| UNet | 79 | 0.987 | 0.891 | 0.933 | 0.873 | 0.842 | 0 | pending | | | | | | | |
-| DeepLabV3+ | 92 | 0.989 | 0.929 | 0.966 | 0.927 | 0.899 | 0 | pending | | | | | | | |
-| TransUNet | 89 | 0.983 | 0.889 | 0.908 | 0.845 | 0.815 | 0 | pending | | | | | | | |
-| ShapeFormer | 86 | 0.984 | 0.892 | 0.899 | 0.840 | 0.810 | 0 | pending | | | | | | | |
-| RMAU-Net | 77 | 0.981 | 0.859 | 0.924 | 0.830 | 0.798 | 0 | pending | | | | | | | |
-| DEP-UNet | 96 | 0.982 | 0.850 | 0.934 | 0.831 | 0.799 | 0 | pending | | | | | | | |
-| EMR-HRNet | 89 | 0.983 | 0.903 | 0.905 | 0.846 | 0.818 | 0 | pending | | | | | | | |
-| GMNet | 75 | 0.983 | 0.900 | 0.909 | 0.855 | 0.825 | 0 | pending | | | | | | | |
-| Dual-Stream UNet | 58 | 0.986 | 0.902 | 0.928 | 0.875 | 0.843 | 0 | pending | | | | | | | |
-| Dual-Stream Gated | 99 | 0.988 | 0.928 | 0.929 | 0.897 | 0.869 | 0 | pending | | | | | | | |
-| TriEncoderCFMNet | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | 1 | 145 | 0.981 | 0.832 | 0.893 | **0.788** | 0.756 | -0.029 | reproduced |
+| UNet | 79 | 0.987 | 0.891 | 0.933 | 0.873 | 0.842 | 2 | 101, 149 | 0.987±0.001 | 0.913±0.023 | 0.931±0.016 | **0.882±0.006** | 0.853±0.006 | +0.009 | reproduced |
+| DeepLabV3+ | 92 | 0.989 | 0.929 | 0.966 | 0.927 | 0.899 | 2 | 143, 107 | 0.992±0.001 | 0.951±0.008 | 0.963±0.005 | **0.942±0.002** | 0.918±0.003 | +0.015 | reproduced |
+| TransUNet (retrained = stand-in) | 89 | 0.983 | 0.889 | 0.908 | 0.845 | 0.815 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | -0.006 | reproduced |
+| ShapeFormer (retrained = stand-in) | 86 | 0.984 | 0.892 | 0.899 | 0.840 | 0.810 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | -0.001 | reproduced |
+| RMAU-Net (retrained = stand-in) | 77 | 0.981 | 0.859 | 0.924 | 0.830 | 0.798 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | +0.009 | reproduced |
+| DEP-UNet (retrained = stand-in) | 96 | 0.982 | 0.850 | 0.934 | 0.831 | 0.799 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | +0.008 | reproduced |
+| EMR-HRNet (retrained = stand-in) | 89 | 0.983 | 0.903 | 0.905 | 0.846 | 0.818 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | -0.007 | reproduced |
+| GMNet (retrained = stand-in) | 75 | 0.983 | 0.900 | 0.909 | 0.855 | 0.825 | 1 | 142 | 0.984 | 0.874 | 0.921 | **0.839** | 0.808 | -0.016 | reproduced |
+| Dual-Stream UNet | 58 | 0.986 | 0.902 | 0.928 | 0.875 | 0.843 | 1 | 98 | 0.987 | 0.930 | 0.925 | **0.895** | 0.866 | +0.020 | reproduced |
+| Dual-Stream Gated | 99 | 0.988 | 0.928 | 0.929 | 0.897 | 0.869 | 1 | 68 | 0.985 | 0.924 | 0.932 | **0.893** | 0.865 | -0.004 | reproduced |
+| TriEncoderCFMNet | 112 | 0.981 | 0.885 | 0.864 | 0.817 | 0.789 | 3 | 145, 110, 111 | 0.980±0.001 | 0.812±0.065 | 0.893±0.018 | **0.771±0.047** | 0.740±0.049 | -0.046 | close |
 | LinkNet | not in manuscript table | - | - | - | - | - | 1 | 1 | 0.974 | 1.000 | 0.733 | **0.733** | 0.733 | - | nothing to verify against |
 
 #### 14.2 b. Verification on Landslide4Sense: manuscript metric, best-epoch validation
@@ -567,18 +567,18 @@ Same metric as the manuscript tables (per-image ratios with eps 1e-6, averaged p
 | Manuscript row | Manuscript: best ep | Accuracy | Precision | Recall | F1 | IoU | Retrained: seeds | best ep | Accuracy | Precision | Recall | F1 | IoU | dF1 | Verdict |
 |:--|--:|:--|:--|:--|:--|:--|--:|:--|:--|:--|:--|:--|:--|--:|:--|
 | *Expected (good paper)* | - | - | - | - | - | - | - | - | *within 0.03 of manuscript* | *within 0.03* | *within 0.03* | *within 0.03* | *within 0.03* | *<= 0.03* | *reproduced* |
-| UNet | 93 | 0.984 | 0.795 | 0.719 | 0.680 | 0.611 | 0 | pending | | | | | | | |
+| UNet | 93 | 0.984 | 0.795 | 0.719 | 0.680 | 0.611 | 1 | 171 | 0.986 | 0.687 | 0.802 | **0.657** | 0.581 | -0.023 | reproduced |
 | LinkNet | 99 | 0.973 | 0.487 | 0.735 | 0.431 | 0.359 | 1 | 141 | 0.979 | 0.537 | 0.718 | **0.481** | 0.406 | +0.050 | close |
-| DeepLabV3+ | 85 | 0.984 | 0.789 | 0.749 | 0.710 | 0.636 | 0 | pending | | | | | | | |
-| TransUNet | 92 | 0.976 | 0.714 | 0.750 | 0.619 | 0.551 | 0 | pending | | | | | | | |
-| ShapeFormer | 95 | 0.975 | 0.675 | 0.802 | 0.632 | 0.560 | 0 | pending | | | | | | | |
-| RMAU-Net | 83 | 0.977 | 0.691 | 0.756 | 0.618 | 0.548 | 0 | pending | | | | | | | |
-| DEP-UNet | 82 | 0.977 | 0.669 | 0.770 | 0.603 | 0.535 | 0 | pending | | | | | | | |
-| EMR-HRNet | 94 | 0.975 | 0.674 | 0.784 | 0.627 | 0.557 | 0 | pending | | | | | | | |
-| GMNet | 79 | 0.978 | 0.669 | 0.779 | 0.616 | 0.545 | 0 | pending | | | | | | | |
-| Dual-Stream UNet | 95 | 0.986 | 0.713 | 0.779 | 0.656 | 0.581 | 0 | pending | | | | | | | |
-| Dual-Stream Gated | 23 | 0.987 | 0.829 | 0.730 | 0.710 | 0.634 | 0 | pending | | | | | | | |
-| TriEncoderCFMNet | 111 | 0.986 | 0.810 | 0.743 | 0.705 | 0.632 | 0 | pending | | | | | | | |
+| DeepLabV3+ | 85 | 0.984 | 0.789 | 0.749 | 0.710 | 0.636 | 1 | 91 | 0.985 | 0.744 | 0.776 | **0.691** | 0.614 | -0.019 | reproduced |
+| TransUNet (retrained = stand-in) | 92 | 0.976 | 0.714 | 0.750 | 0.619 | 0.551 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.027 | reproduced |
+| ShapeFormer (retrained = stand-in) | 95 | 0.975 | 0.675 | 0.802 | 0.632 | 0.560 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.040 | close |
+| RMAU-Net (retrained = stand-in) | 83 | 0.977 | 0.691 | 0.756 | 0.618 | 0.548 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.026 | reproduced |
+| DEP-UNet (retrained = stand-in) | 82 | 0.977 | 0.669 | 0.770 | 0.603 | 0.535 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.011 | reproduced |
+| EMR-HRNet (retrained = stand-in) | 94 | 0.975 | 0.674 | 0.784 | 0.627 | 0.557 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.035 | close |
+| GMNet (retrained = stand-in) | 79 | 0.978 | 0.669 | 0.779 | 0.616 | 0.545 | 1 | 97 | 0.981 | 0.682 | 0.743 | **0.592** | 0.521 | -0.024 | reproduced |
+| Dual-Stream UNet | 95 | 0.986 | 0.713 | 0.779 | 0.656 | 0.581 | 1 | 77 | 0.985 | 0.675 | 0.810 | **0.656** | 0.577 | -0.000 | reproduced |
+| Dual-Stream Gated | 23 | 0.987 | 0.829 | 0.730 | 0.710 | 0.634 | 1 | 99 | 0.987 | 0.719 | 0.801 | **0.681** | 0.602 | -0.029 | reproduced |
+| TriEncoderCFMNet | 111 | 0.986 | 0.810 | 0.743 | 0.705 | 0.632 | 1 | 57 | 0.987 | 0.735 | 0.759 | **0.667** | 0.591 | -0.038 | close |
 
 ### 14.3 Bijie held-out test (278 images: 77 with landslides, 201 without)
 
@@ -591,13 +591,13 @@ Checkpoint and threshold chosen on the 554 validation images only; the test imag
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *> 0.972 (predict-nothing floor)* | *>= 0.60* | *>= 0.60* | *>= 0.64 and > best baseline* | *>= 0.47* | *half-width <= 0.05; no overlap with best baseline* | *>= 0.55* | *>= 0.95 (ms val 0.955)* | *>= 0.88 (ms val 0.878)* | *>= 0.95 (ms val 0.956)* | *mid-range 0.2-0.8* | *converged before budget* |
 | ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
-| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| UNet (baseline) | 2 | 0.985±0.001 | 0.741±0.003 | 0.736±0.032 | **0.738±0.017** | 0.585±0.022 | [0.681, 0.783] (seed mean) | 0.728±0.033 | 0.974±0.018 | 0.888±0.004 | 0.973±0.000 | 0.480±0.665 | 144/150, 134/150 |
 | LinkNet (baseline) | 1 | 0.972 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.643 | 0.010 | 1/150 |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 | [0.534, 0.677] | 0.534 | 0.831 | 0.836 | 0.897 | 0.075 | 145/150 |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 2 | 0.991±0.001 | 0.843±0.029 | 0.852±0.019 | **0.847±0.024** | 0.735±0.037 | [0.806, 0.879] (seed mean) | 0.843±0.009 | 0.981±0.009 | 0.963±0.004 | 0.989±0.000 | 0.863±0.124 | 140/150, 73/150 |
+| Transformer-UNet stand-in (baseline) | 1 | 0.980 | 0.626 | 0.684 | **0.654** | 0.485 | [0.576, 0.716] | 0.630 | 0.909 | 0.876 | 0.935 | 0.150 | 150/150 |
+| Dual-Stream UNet (baseline) | 1 | 0.988 | 0.782 | 0.773 | **0.777** | 0.636 | [0.733, 0.817] | 0.767 | 0.974 | 0.910 | 0.962 | 0.075 | 134/150 |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.986 | 0.731 | 0.773 | **0.751** | 0.602 | [0.689, 0.801] | 0.737 | 0.948 | 0.930 | 0.965 | 0.950 | 67/150 |
+| **TriEncoderCFMNet full (ours)** | 3 | 0.979±0.000 | 0.633±0.015 | 0.605±0.024 | **0.618±0.008** | 0.448±0.009 | [0.544, 0.682] (seed mean) | 0.557±0.027 | 0.870±0.039 | 0.799±0.040 | 0.907±0.009 | 0.173±0.220 | 145/150, 110/150, 111/150 |
 | w/o RGB stream `no_rgb` | 1 | 0.979 | 0.629 | 0.561 | **0.593** | 0.421 | [0.517, 0.660] | 0.526 | 0.909 | 0.791 | 0.928 | 0.010 | 96/150 |
 | w/o DEM stream `no_dem` | 1 | 0.979 | 0.618 | 0.607 | **0.612** | 0.441 | [0.539, 0.672] | 0.559 | 0.870 | 0.851 | 0.917 | 0.125 | 93/150 |
 | w/o context stream `no_ctx` | 1 | 0.980 | 0.641 | 0.617 | **0.629** | 0.459 | [0.558, 0.687] | 0.565 | 0.883 | 0.806 | 0.921 | 0.200 | 138/150 |
@@ -648,13 +648,13 @@ Same protocol as 14.3. The split test comes from the same 3,799 labelled patches
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *> 0.974 (predict-nothing floor)* | *>= 0.70* | *>= 0.65* | *>= 0.70 (U-Net 0.699 / ResU-Net 0.717, L4S paper)* | *>= 0.54* | *half-width <= 0.03* | *>= 0.55* | *>= 0.90 (ms val 0.905)* | *>= 0.87 (ms val 0.875)* | *>= 0.91 (ms val 0.909)* | *mid-range 0.2-0.8* | *converged before budget* |
 | ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
-| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| UNet (baseline) | 1 | 0.983 | 0.634 | 0.792 | **0.704** | 0.543 | [0.671, 0.733] | 0.568 | 0.946 | 0.782 | 0.857 | 0.950 | 178/200 |
 | LinkNet (baseline) | 1 | 0.973 | 0.488 | 0.657 | **0.560** | 0.389 | [0.515, 0.602] | 0.488 | 0.973 | 0.436 | 0.670 | 0.950 | 194/200 |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 1 | 0.983 | 0.652 | 0.745 | **0.696** | 0.533 | [0.668, 0.720] | 0.532 | 0.879 | 0.885 | 0.897 | 0.950 | 91/200 |
+| Transformer-UNet stand-in (baseline) | 1 | 0.977 | 0.549 | 0.753 | **0.635** | 0.465 | [0.595, 0.671] | 0.509 | 0.910 | 0.731 | 0.845 | 0.950 | 177/200 |
+| Dual-Stream UNet (baseline) | 1 | 0.984 | 0.666 | 0.776 | **0.717** | 0.559 | [0.688, 0.743] | 0.582 | 0.928 | 0.763 | 0.885 | 0.950 | 158/200 |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.984 | 0.679 | 0.762 | **0.718** | 0.560 | [0.689, 0.744] | 0.568 | 0.892 | 0.795 | 0.878 | 0.950 | 96/200 |
+| **TriEncoderCFMNet full (ours)** | 1 | 0.984 | 0.671 | 0.736 | **0.702** | 0.541 | [0.665, 0.734] | 0.559 | 0.910 | 0.750 | 0.885 | 0.500 | 57/200 |
 | w/o RGB stream `no_rgb` | 1 | 0.984 | 0.677 | 0.726 | **0.700** | 0.539 | [0.662, 0.731] | 0.555 | 0.892 | 0.763 | 0.887 | 0.050 | 188/200 |
 | w/o DEM stream `no_dem` | 1 | 0.984 | 0.679 | 0.732 | **0.704** | 0.544 | [0.672, 0.732] | 0.542 | 0.879 | 0.788 | 0.904 | 0.125 | 136/200 |
 | w/o context stream `no_ctx` | 1 | 0.984 | 0.687 | 0.707 | **0.697** | 0.535 | [0.665, 0.724] | 0.543 | 0.906 | 0.763 | 0.884 | 0.425 | 194/200 |
@@ -705,13 +705,13 @@ The strongest in-domain test in this revision: the official competition test set
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *> 0.981 (predict-nothing floor)* | *>= 0.70* | *>= 0.65* | *>= 0.70 (U-Net 0.699 / ResU-Net 0.717, L4S paper)* | *>= 0.54* | *half-width <= 0.03* | *>= 0.55* | *>= 0.90 (ms val 0.905)* | *>= 0.87 (ms val 0.875)* | *>= 0.91 (ms val 0.909)* | *mid-range 0.2-0.8* | *converged before budget* |
 | ***Paper regime*** (manuscript settings) | | | | | | | | | | | | | |
-| UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
+| UNet (baseline) | 1 | 0.980 | 0.468 | 0.571 | **0.514** | 0.346 | [0.470, 0.555] | 0.489 | 0.951 | 0.489 | 0.739 | 0.950 | 178/200 |
 | LinkNet (baseline) | 1 | 0.979 | 0.444 | 0.468 | **0.455** | 0.295 | [0.417, 0.495] | 0.400 | 0.896 | 0.322 | 0.603 | 0.950 | 194/200 |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending (training) | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** | 0 | pending (training) | | | | | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 1 | 0.983 | 0.543 | 0.481 | **0.510** | 0.342 | [0.460, 0.557] | 0.439 | 0.808 | 0.761 | 0.800 | 0.950 | 91/200 |
+| Transformer-UNet stand-in (baseline) | 1 | 0.983 | 0.578 | 0.373 | **0.454** | 0.293 | [0.394, 0.508] | 0.382 | 0.806 | 0.739 | 0.836 | 0.950 | 177/200 |
+| Dual-Stream UNet (baseline) | 1 | 0.984 | 0.582 | 0.614 | **0.598** | 0.426 | [0.549, 0.642] | 0.503 | 0.924 | 0.708 | 0.855 | 0.950 | 158/200 |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.985 | 0.613 | 0.608 | **0.611** | 0.439 | [0.558, 0.660] | 0.502 | 0.894 | 0.750 | 0.846 | 0.950 | 96/200 |
+| **TriEncoderCFMNet full (ours)** | 1 | 0.985 | 0.596 | 0.658 | **0.625** | 0.455 | [0.574, 0.668] | 0.466 | 0.854 | 0.777 | 0.874 | 0.500 | 57/200 |
 | w/o RGB stream `no_rgb` | 1 | 0.983 | 0.554 | 0.638 | **0.593** | 0.422 | [0.544, 0.640] | 0.474 | 0.871 | 0.754 | 0.861 | 0.050 | 188/200 |
 | w/o DEM stream `no_dem` | 1 | 0.985 | 0.594 | 0.633 | **0.613** | 0.442 | [0.568, 0.650] | 0.469 | 0.864 | 0.735 | 0.871 | 0.125 | 136/200 |
 | w/o context stream `no_ctx` | 1 | 0.985 | 0.623 | 0.485 | **0.546** | 0.375 | [0.487, 0.600] | 0.361 | 0.718 | 0.769 | 0.814 | 0.425 | 194/200 |
@@ -761,13 +761,13 @@ Threshold frozen from Bijie validation. Oracle F1 = best F1 if the threshold wer
 | Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs | Oracle F1 (thr tuned on Sikkim) | Transfer = Sikkim F1 / Bijie test F1 |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *> 0.944 (predict-nothing floor)* | *>= 0.30* | *>= 0.30* | *>= 0.50 x Bijie test F1 (~0.30)* | *>= 0.18* | *lower bound above best baseline's* | *>= 0.30* | *>= 0.80* | *>= 0.70* | *>= 0.80* | *frozen from Bijie val* | *-* | *within 0.03 of frozen-threshold F1* | *>= 0.50* |
-| UNet (baseline) | 0 | pending | | | | | | | | | | | | | |
+| UNet (baseline) | 2 | 0.918±0.003 | 0.215±0.005 | 0.176±0.010 | **0.194±0.004** | 0.107±0.002 | [0.167, 0.219] (seed mean) | 0.213±0.003 | 0.769±0.012 | 0.420±0.053 | 0.635±0.011 | 0.480±0.665 | - | 0.201±0.007 | 0.26 |
 | LinkNet (baseline) | 1 | 0.944 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.524 | 0.010 | - | 0.000 | - |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 2 | 0.930±0.002 | 0.250±0.001 | 0.124±0.012 | **0.166±0.011** | 0.090±0.006 | [0.130, 0.203] (seed mean) | 0.142±0.000 | 0.433±0.024 | 0.811±0.027 | 0.655±0.015 | 0.863±0.124 | - | 0.182±0.026 | 0.20 |
+| Transformer-UNet stand-in (baseline) | 1 | 0.933 | 0.312 | 0.163 | **0.214** | 0.120 | [0.181, 0.253] | 0.194 | 0.672 | 0.563 | 0.637 | 0.150 | - | 0.228 | 0.33 |
+| Dual-Stream UNet (baseline) | 1 | 0.882 | 0.146 | 0.233 | **0.180** | 0.099 | [0.156, 0.201] | 0.243 | 0.853 | 0.261 | 0.583 | 0.075 | - | 0.180 | 0.23 |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.926 | 0.273 | 0.200 | **0.231** | 0.131 | [0.189, 0.267] | 0.195 | 0.609 | 0.706 | 0.663 | 0.950 | - | 0.237 | 0.31 |
+| **TriEncoderCFMNet full (ours)** - paper regime | 3 | 0.925±0.006 | 0.252±0.020 | 0.177±0.021 | **0.207±0.007** | 0.115±0.004 | [0.176, 0.239] (seed mean) | 0.186±0.007 | 0.801±0.010 | 0.473±0.027 | 0.714±0.014 | 0.173±0.220 | - | 0.218±0.000 | 0.33 |
 | w/o RGB stream `no_rgb` - paper regime | 1 | 0.932 | 0.291 | 0.159 | **0.206** | 0.115 | [0.173, 0.240] | 0.172 | 0.798 | 0.523 | 0.714 | 0.010 | - | 0.206 | 0.35 |
 | w/o DEM stream `no_dem` - paper regime | 1 | 0.924 | 0.247 | 0.182 | **0.210** | 0.117 | [0.177, 0.241] | 0.185 | 0.790 | 0.414 | 0.674 | 0.125 | - | 0.218 | 0.34 |
 | w/o context stream `no_ctx` - paper regime | 1 | 0.924 | 0.258 | 0.201 | **0.226** | 0.127 | [0.192, 0.260] | 0.201 | 0.790 | 0.515 | 0.719 | 0.200 | - | 0.236 | 0.36 |
@@ -803,13 +803,13 @@ Removes positives where the 2011 scar is not visible on the 2014 image (pre-regi
 | Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *> 0.983 (predict-nothing floor)* | *>= 0.30* | *>= 0.30* | *>= 0.50 x Bijie test F1 (~0.30)* | *>= 0.18* | *lower bound above best baseline's* | *>= 0.30* | *>= 0.80* | *>= 0.70* | *>= 0.80* | *frozen from Bijie val* | *-* |
-| UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| UNet (baseline) | 2 | 0.950±0.001 | 0.099±0.013 | 0.243±0.049 | **0.141±0.021** | 0.076±0.012 | [0.097, 0.188] (seed mean) | 0.326±0.024 | 0.866±0.038 | 0.420±0.053 | 0.714±0.042 | 0.480±0.665 | - |
 | LinkNet (baseline) | 1 | 0.983 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 1.000 | 0.647 | 0.010 | - |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 2 | 0.963±0.002 | 0.105±0.011 | 0.158±0.003 | **0.126±0.009** | 0.067±0.005 | [0.068, 0.191] (seed mean) | 0.235±0.012 | 0.616±0.038 | 0.811±0.027 | 0.780±0.009 | 0.863±0.124 | - |
+| Transformer-UNet stand-in (baseline) | 1 | 0.968 | 0.146 | 0.187 | **0.164** | 0.089 | [0.106, 0.223] | 0.290 | 0.732 | 0.563 | 0.692 | 0.150 | - |
+| Dual-Stream UNet (baseline) | 1 | 0.904 | 0.056 | 0.298 | **0.094** | 0.050 | [0.064, 0.131] | 0.329 | 0.946 | 0.261 | 0.643 | 0.075 | - |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.959 | 0.143 | 0.291 | **0.192** | 0.106 | [0.131, 0.258] | 0.334 | 0.732 | 0.706 | 0.725 | 0.950 | - |
+| **TriEncoderCFMNet full (ours)** - paper regime | 3 | 0.962±0.004 | 0.156±0.012 | 0.284±0.037 | **0.201±0.013** | 0.112±0.008 | [0.142, 0.258] (seed mean) | 0.321±0.020 | 0.863±0.027 | 0.473±0.027 | 0.780±0.013 | 0.173±0.220 | - |
 | w/o RGB stream `no_rgb` - paper regime | 1 | 0.969 | 0.182 | 0.240 | **0.207** | 0.115 | [0.146, 0.264] | 0.294 | 0.804 | 0.523 | 0.770 | 0.010 | - |
 | w/o DEM stream `no_dem` - paper regime | 1 | 0.959 | 0.135 | 0.266 | **0.179** | 0.098 | [0.127, 0.234] | 0.312 | 0.875 | 0.414 | 0.750 | 0.125 | - |
 | w/o context stream `no_ctx` - paper regime | 1 | 0.960 | 0.150 | 0.293 | **0.198** | 0.110 | [0.142, 0.260] | 0.335 | 0.821 | 0.515 | 0.770 | 0.200 | - |
@@ -845,13 +845,13 @@ How well outlines are drawn when the landslide is visible; specificity and AUROC
 | Model | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *-* | *>= 0.50* | *>= 0.40* | *>= 0.45* | *>= 0.29* | *-* | *>= 0.40* | *>= 0.85* | *n/a (no negatives)* | *n/a* | *frozen* | *-* |
-| UNet (baseline) | 0 | pending | | | | | | | | | | | |
+| UNet (baseline) | 2 | 0.839±0.007 | 0.502±0.043 | 0.243±0.049 | **0.324±0.035** | 0.194±0.025 | [0.239, 0.405] (seed mean) | 0.326±0.024 | 0.866±0.038 | 0.000±0.000 | - | 0.480±0.665 | - |
 | LinkNet (baseline) | 1 | 0.840 | 0.000 | 0.000 | **0.000** | 0.000 | [0.000, 0.000] | 0.000 | 0.000 | 0.000 | - | 0.010 | - |
-| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 0 | pending | | | | | | | | | | | |
-| Transformer-UNet stand-in (baseline) | 0 | pending | | | | | | | | | | | |
-| Dual-Stream UNet (baseline) | 0 | pending | | | | | | | | | | | |
-| Dual-Stream Gated (DiGATe) (baseline) | 0 | pending | | | | | | | | | | | |
-| **TriEncoderCFMNet full (ours)** - paper regime | 0 | pending | | | | | | | | | | | |
+| DeepLabV3+ (repo: DeepLabV3-R50) (baseline) | 2 | 0.845±0.002 | 0.559±0.027 | 0.158±0.003 | **0.246±0.007** | 0.140±0.004 | [0.151, 0.356] (seed mean) | 0.235±0.012 | 0.616±0.038 | 0.000±0.000 | - | 0.863±0.124 | - |
+| Transformer-UNet stand-in (baseline) | 1 | 0.848 | 0.582 | 0.187 | **0.283** | 0.165 | [0.198, 0.378] | 0.290 | 0.732 | 0.000 | - | 0.150 | - |
+| Dual-Stream UNet (baseline) | 1 | 0.827 | 0.439 | 0.298 | **0.355** | 0.216 | [0.280, 0.438] | 0.329 | 0.946 | 0.000 | - | 0.075 | - |
+| Dual-Stream Gated (DiGATe) (baseline) | 1 | 0.844 | 0.521 | 0.291 | **0.374** | 0.230 | [0.269, 0.474] | 0.334 | 0.732 | 0.000 | - | 0.950 | - |
+| **TriEncoderCFMNet full (ours)** - paper regime | 3 | 0.847±0.008 | 0.550±0.052 | 0.284±0.037 | **0.372±0.028** | 0.229±0.021 | [0.284, 0.449] (seed mean) | 0.321±0.020 | 0.863±0.027 | 0.000±0.000 | - | 0.173±0.220 | - |
 | w/o RGB stream `no_rgb` - paper regime | 1 | 0.848 | 0.559 | 0.240 | **0.336** | 0.202 | [0.246, 0.426] | 0.294 | 0.804 | 0.000 | - | 0.010 | - |
 | w/o DEM stream `no_dem` - paper regime | 1 | 0.852 | 0.581 | 0.266 | **0.365** | 0.223 | [0.274, 0.441] | 0.312 | 0.875 | 0.000 | - | 0.125 | - |
 | w/o context stream `no_ctx` - paper regime | 1 | 0.838 | 0.490 | 0.293 | **0.367** | 0.225 | [0.272, 0.451] | 0.335 | 0.821 | 0.000 | - | 0.200 | - |
@@ -887,6 +887,9 @@ Tests whether transfer depends on the DEM source (Copernicus 30 m on Sikkim vs p
 | Model | Seeds | F1 DEM on | F1 DEM off | Precision DEM off | Recall DEM off | IoU DEM off | AUROC DEM off | Drop in F1 |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|
 | *Expected (good paper)* | - | *see 14.6 a* | *> 0* | - | - | - | - | *> 0 for models that use the DEM; reported, not hidden* |
+| Dual-Stream UNet - baseline | 1 | 0.180 | **0.175** | 0.156 | 0.199 | 0.096 | 0.595 | +0.005 |
+| Dual-Stream Gated (DiGATe) - baseline | 1 | 0.231 | **0.231** | 0.272 | 0.201 | 0.131 | 0.677 | -0.000 |
+| **TriEncoderCFMNet full (ours)** - paper regime | 3 | 0.207±0.007 | **0.073±0.076** | 0.161±0.093 | 0.051±0.057 | 0.039±0.041 | 0.607±0.098 | +0.134 |
 | w/o RGB stream `no_rgb` - paper regime | 1 | 0.206 | **0.059** | 0.254 | 0.033 | 0.030 | 0.580 | +0.147 |
 | w/o DEM stream `no_dem` - paper regime | 1 | 0.210 | **0.132** | 0.233 | 0.092 | 0.070 | 0.635 | +0.078 |
 | w/o context stream `no_ctx` - paper regime | 1 | 0.226 | **0.000** | 0.000 | 0.000 | 0.000 | 0.545 | +0.226 |
@@ -915,12 +918,12 @@ Tests whether transfer depends on the DEM source (Copernicus 30 m on Sikkim vs p
 
 | Model / mode | Seeds | Accuracy | Precision | Recall | F1 | IoU | F1 95% CI | F1 per landslide image | Image sensitivity | Image specificity | Image AUROC | Threshold | Best epoch / epochs |
 |:--|--:|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
-| full, paper regime, Bijie test, `aux` | 1 | 0.979 | 0.647 | 0.578 | **0.611** | 0.439 | [0.534, 0.677] | 0.534 | 0.831 | 0.836 | 0.897 | 0.075 | 145/150 |
-| full, paper regime, Bijie test, `released` | 1 | 0.976 | 0.579 | 0.499 | **0.536** | 0.366 | [0.460, 0.602] | 0.477 | 0.894 | 0.659 | 0.883 | 0.925 | 145/150 |
-| full, paper regime, Bijie test, `inverse` | 1 | 0.979 | 0.643 | 0.582 | **0.611** | 0.440 | [0.538, 0.677] | 0.539 | 0.849 | 0.807 | 0.900 | 0.020 | 145/150 |
-| full, paper regime, L4S official test, `aux` | 0 | pending | | | | | | | | | | | |
-| full, paper regime, L4S official test, `released` | 0 | pending | | | | | | | | | | | |
-| full, paper regime, L4S official test, `inverse` | 0 | pending | | | | | | | | | | | |
+| full, paper regime, Bijie test, `aux` | 3 | 0.979±0.000 | 0.633±0.015 | 0.605±0.024 | **0.618±0.008** | 0.448±0.009 | [0.544, 0.682] (seed mean) | 0.557±0.027 | 0.870±0.039 | 0.799±0.040 | 0.907±0.009 | 0.173±0.220 | 145/150, 110/150, 111/150 |
+| full, paper regime, Bijie test, `released` | 3 | 0.978±0.002 | 0.618±0.033 | 0.527±0.046 | **0.568±0.035** | 0.397±0.035 | [0.496, 0.634] (seed mean) | 0.514±0.051 | 0.876±0.039 | 0.699±0.045 | 0.894±0.018 | 0.483±0.399 | 145/150, 110/150, 111/150 |
+| full, paper regime, Bijie test, `inverse` | 3 | 0.979±0.000 | 0.642±0.001 | 0.594±0.011 | **0.617±0.006** | 0.446±0.006 | [0.546, 0.682] (seed mean) | 0.555±0.026 | 0.868±0.029 | 0.794±0.014 | 0.908±0.008 | 0.118±0.179 | 145/150, 110/150, 111/150 |
+| full, paper regime, L4S official test, `aux` | 1 | 0.985 | 0.596 | 0.658 | **0.625** | 0.455 | [0.574, 0.668] | 0.466 | 0.854 | 0.777 | 0.874 | 0.500 | 57/200 |
+| full, paper regime, L4S official test, `released` | 1 | 0.969 | 0.353 | 0.744 | **0.479** | 0.315 | [0.435, 0.519] | 0.374 | 0.998 | 0.052 | 0.843 | 0.950 | 57/200 |
+| full, paper regime, L4S official test, `inverse` | 1 | 0.985 | 0.597 | 0.658 | **0.626** | 0.456 | [0.575, 0.669] | 0.464 | 0.851 | 0.780 | 0.877 | 0.050 | 57/200 |
 | full, pilot regime, Bijie test, `aux` | 3 | 0.972±0.001 | 0.499±0.010 | 0.535±0.007 | **0.516±0.008** | 0.348±0.008 | [0.439, 0.583] (seed mean) | 0.505±0.009 | 0.909±0.039 | 0.723±0.006 | 0.908±0.011 | 0.200±0.156 | 32/40, 40/40, 40/40 |
 | full, pilot regime, Bijie test, `released` | 3 | 0.925±0.082 | 0.387±0.231 | 0.514±0.282 | **0.350±0.117** | 0.216±0.083 | [0.285, 0.418] (seed mean) | 0.412±0.024 | 0.899±0.101 | 0.409±0.365 | 0.851±0.045 | 0.323±0.543 | 32/40, 40/40, 40/40 |
 | full, pilot regime, Bijie test, `inverse` | 3 | 0.972±0.002 | 0.493±0.029 | 0.510±0.006 | **0.501±0.012** | 0.335±0.011 | [0.424, 0.569] (seed mean) | 0.496±0.005 | 0.894±0.023 | 0.608±0.116 | 0.890±0.016 | 0.017±0.012 | 32/40, 40/40, 40/40 |
